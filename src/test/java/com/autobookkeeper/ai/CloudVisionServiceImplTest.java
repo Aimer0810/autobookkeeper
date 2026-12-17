@@ -38,6 +38,17 @@ class CloudVisionServiceImplTest {
     }
 
     @Test
+    void parsesNegativeVisionAmountAsPositive() {
+        CloudVisionServiceImpl service = new CloudVisionServiceImpl(
+                URI.create("http://localhost:0"), "{{API_KEY}}", "qwen3-vl-plus", 2500
+        );
+
+        Bill bill = service.parseBillJson("{\"date\":\"2026-12-17\",\"amount\":\"-38.00\",\"merchant\":\"星巴克咖啡\",\"type\":\"支出\",\"category\":\"餐饮\",\"confidence\":0.98,\"rawText\":\"-38.00\"}");
+
+        assertThat(bill.amount()).isEqualByComparingTo("38.00");
+    }
+
+    @Test
     void sendsImageToVisionApiAndParsesReturnedBillJson() throws IOException {
         AtomicReference<String> requestBody = new AtomicReference<>("");
         HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);

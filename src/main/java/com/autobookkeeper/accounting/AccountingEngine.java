@@ -28,7 +28,7 @@ public class AccountingEngine {
                 : ProcessingStatus.PROCESSED;
         return new Transaction(
                 bill.date() == null ? LocalDate.now() : bill.date(),
-                bill.amount(),
+                bill.amount() == null ? java.math.BigDecimal.ZERO : bill.amount().abs(),
                 blankToDefault(bill.merchant(), "未知商家"),
                 type,
                 category,

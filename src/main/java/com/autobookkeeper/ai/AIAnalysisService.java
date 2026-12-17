@@ -106,8 +106,8 @@ public class AIAnalysisService {
                 ? environment.getProperty("autobookkeeper.ai.endpoint", "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions")
                 : "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions";
         String model = environment != null
-                ? environment.getProperty("autobookkeeper.ai.model", "qwen3-vl-flash")
-                : "qwen3-vl-flash";
+                ? environment.getProperty("autobookkeeper.ai.model", "qwen3-vl-plus")
+                : "qwen3-vl-plus";
         int timeout = environment != null
                 ? environment.getProperty("autobookkeeper.ai.timeout-ms", Integer.class, 30000)
                 : 30000;

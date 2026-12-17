@@ -50,6 +50,15 @@ class AccountingEngineTest {
     }
 
     @Test
+    void normalizesNegativeAmountToPositive() {
+        Bill bill = new Bill(LocalDate.of(2026, 5, 25), new BigDecimal("-38.00"), "星巴克", "餐饮", "raw", "{}", 0.98, false);
+
+        Transaction transaction = engine.createTransaction(bill, "ios-shortcuts");
+
+        assertThat(transaction.getAmount()).isEqualByComparingTo("38.00");
+    }
+
+    @Test
     void createsIncomeTransactionWhenBillTypeIsIncome() {
         Bill bill = new Bill(LocalDate.of(2026, 5, 25), new BigDecimal("5000.00"), "公司", TransactionType.INCOME, "工资", "raw", "{}", 0.95, false);
 

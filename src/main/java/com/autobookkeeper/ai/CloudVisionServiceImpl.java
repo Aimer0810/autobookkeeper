@@ -27,7 +27,7 @@ public class CloudVisionServiceImpl implements AIService {
 
     private static final Logger logger = LoggerFactory.getLogger(CloudVisionServiceImpl.class);
     private static final String DEFAULT_ENDPOINT = "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions";
-    private static final String DEFAULT_MODEL = "qwen3-vl-flash";
+    private static final String DEFAULT_MODEL = "qwen3-vl-plus";
     private static final int DEFAULT_TIMEOUT_MS = 30000;
     private static final String UNCONFIGURED_KEY_PLACEHOLDER = "{{API_KEY}}";
 
@@ -123,7 +123,7 @@ public class CloudVisionServiceImpl implements AIService {
         try {
             JsonNode root = objectMapper.readTree(json);
             LocalDate date = LocalDate.parse(text(root, "date", LocalDate.now().toString()));
-            BigDecimal amount = new BigDecimal(text(root, "amount", "0"));
+            BigDecimal amount = new BigDecimal(text(root, "amount", "0")).abs();
             String merchant = text(root, "merchant", "未知商家");
             TransactionType type = TransactionType.fromLabel(text(root, "type", "支出"));
             String category = text(root, "category", "未分类");
@@ -167,12 +167,13 @@ public class CloudVisionServiceImpl implements AIService {
                 + "date 优先取交易时间、支付时间、下单时间、账单时间；日期 YYYY-MM-DD。"
                 + "type 只能是收入或支出，付款/消费/转给别人是支出，工资/奖金/报销/退款/收到转账是收入，收入或支出不确定时用支出。"
                 + "月账单/周账单/分期账单如果没有单笔商户，就把 merchant 填账单产品名，如美团月付/花呗/白条，并把 rawText 标明账单汇总。"
+                + "amount 只返回正数数字，不带负号、货币符号或千分位。"
                 + "category 限：餐饮、交通、购物、住房、医疗、娱乐、生活缴费、转账、收入、其他、未分类。金额/商户/日期不确定时 confidence<=0.74。";
     }
 
     private String userPrompt(boolean strictReview) {
         String prefix = strictReview ? "严格复核模式：上一次识别低置信度或金额为 0，请重新检查复杂截图中的真实交易区域。" : "";
-        return prefix + "提取支付截图账单。日期 YYYY-MM-DD；金额只返回数字。若收款方是拼音/英文/昵称，如 ru zi ni sa，原样填入 merchant。"
+        return prefix + "提取支付截图账单。日期 YYYY-MM-DD；金额只返回正数数字，不要负号。若收款方是拼音/英文/昵称，如 ru zi ni sa，原样填入 merchant。"
                 + "如果截图包含奖励、红包、广告、余额、额度、按钮，不要把它们当成交易金额或商户。";
     }
 
