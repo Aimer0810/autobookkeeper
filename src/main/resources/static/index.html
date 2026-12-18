@@ -3,422 +3,732 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>AutoBookkeeper</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'] },
-                    colors: {
-                        sand: { 50:'#fefdfb',100:'#fdf8f0',200:'#f9eed8',300:'#f2ddb8',400:'#e8c48c',500:'#d4a055',600:'#b8833a',700:'#946729',800:'#704d1e',900:'#4a3314' },
-                        coral: { 50:'#fff5f3',100:'#ffe8e3',200:'#ffd1c7',300:'#ffad9e',400:'#ff7f68',500:'#f05540',600:'#d93d2a',700:'#b52e1f',800:'#95271c',900:'#7c251d' },
-                        sage: { 50:'#f4f7f4',100:'#e5ebe5',200:'#cddacd',300:'#a8bfa8',400:'#7d9d7d',500:'#5e805e',600:'#496649',700:'#3b513b',800:'#314231',900:'#293729' },
-                        clay: { 50:'#faf9f7',100:'#f0eeea',200:'#e0dbd4',300:'#ccc4b8',400:'#b3a694',500:'#9a8c78',600:'#847565',700:'#6d6054',800:'#5b5048',900:'#4d443e' },
-                    }
-                }
-            }
-        }
-    </script>
+    <title>AutoBookkeeper · 个人账本</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23161614'/%3E%3Ctext x='16' y='21' font-family='Arial,sans-serif' font-size='13' font-weight='700' fill='%23fff' text-anchor='middle'%3EAB%3C/text%3E%3C/svg%3E">
+    <script src="/vendor/chart.umd.min.js"></script>
+    <script src="/vendor/lucide.min.js"></script>
     <style>
-        *{box-sizing:border-box}
-        body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:#faf9f7}
-        @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
-        .tk-blur{filter:blur(5px);user-select:none;transition:filter 0.3s}
-        .tk-blur.show{filter:none}
-        ::-webkit-scrollbar{width:6px;height:6px}
+        *,*::before,*::after{box-sizing:border-box}
+        :root{
+            --paper:#F4F4F1;
+            --surface:#FFFFFF;
+            --surface-2:#FAFAF8;
+            --ink:#161614;
+            --ink-2:#3E3E39;
+            --muted:#77776F;
+            --faint:#A3A39A;
+            --line:#E7E6E0;
+            --line-2:#D6D5CD;
+            --accent:#2B54D8;
+            --accent-dark:#2145B8;
+            --accent-soft:#EDF1FB;
+            --accent-line:#D4DEF7;
+            --green:#1B7A4C;
+            --green-dark:#15623D;
+            --green-soft:#EDF5F0;
+            --green-line:#C9E1D4;
+            --amber:#8C5A14;
+            --amber-soft:#FAF3E5;
+            --amber-line:#EAD6B4;
+            --red:#9C3A28;
+            --red-soft:#FAF0ED;
+            --red-line:#EBCFC6;
+            --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+            --mono:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Consolas,"Liberation Mono",monospace;
+            --r-sm:6px;
+            --r-md:8px;
+            --r-lg:12px;
+            --shadow-modal:0 24px 64px -24px rgba(15,15,12,.45);
+        }
+        html{-webkit-text-size-adjust:100%}
+        body{margin:0;font-family:var(--sans);font-size:14px;line-height:1.5;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+        h1,h2,h3,p{margin:0}
+        button,input,select{font-family:inherit}
+        a{color:inherit}
+        code{font-family:var(--mono)}
+        .hidden{display:none!important}
+        .mono{font-family:var(--mono)}
+        .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+        .muted{color:var(--muted);font-size:12.5px}
+        ::selection{background:rgba(43,84,216,.18)}
+        ::-webkit-scrollbar{width:10px;height:10px}
         ::-webkit-scrollbar-track{background:transparent}
-        ::-webkit-scrollbar-thumb{background:#e0dbd4;border-radius:99px}
-        ::-webkit-scrollbar-thumb:hover{background:#ccc4b8}
-        @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-        .fade-up{animation:fadeUp 0.3s ease-out}
-        .nav-on{background:#fff5f3;color:#d93d2a;font-weight:600}
+        ::-webkit-scrollbar-thumb{background:#D6D5CD;border:3px solid transparent;background-clip:padding-box;border-radius:99px}
+        ::-webkit-scrollbar-thumb:hover{background:#BDBBB1;border:3px solid transparent;background-clip:padding-box}
+        @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+        /* icons */
+        .lucide{width:16px;height:16px;flex:none;stroke-width:1.75}
+        .btn .lucide{width:14px;height:14px}
+
+        /* brand */
+        .logo{width:28px;height:28px;border-radius:7px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700;letter-spacing:.03em;flex:none}
+        .brand{display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:600;letter-spacing:-.01em}
+        .brand--light{color:#F3F2EB}
+        .brand--light .logo{background:#F3F2EB;color:#14140F}
+
+        /* auth */
+        .auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);background:var(--surface)}
+        .auth-art{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:38px 56px 30px;color:#EDECE4;background-color:#14140F;background-image:repeating-linear-gradient(to bottom,transparent 0 47px,rgba(255,255,255,.045) 47px 48px)}
+        .auth-art::before{content:"";position:absolute;top:0;bottom:0;left:56px;width:1px;background:rgba(196,86,58,.45);pointer-events:none}
+        .auth-art>*{position:relative;z-index:1}
+        .auth-hero{padding:44px 0 36px;max-width:470px}
+        .eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;color:#8E8D82;text-transform:uppercase}
+        .auth-hero h1{font-size:52px;line-height:1.12;letter-spacing:-.035em;font-weight:700;margin-top:18px;color:#F7F6F0}
+        .auth-hero h1 .dim{color:#77766C}
+        .auth-hero .lede{margin-top:20px;font-size:14.5px;line-height:1.75;color:#A8A79D;max-width:400px}
+        .feature-list{list-style:none;margin:38px 0 0;padding:0;border-top:1px solid rgba(255,255,255,.1);max-width:420px}
+        .feature-list li{display:grid;grid-template-columns:38px 1fr;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+        .feature-list .idx{font-family:var(--mono);font-size:10.5px;color:#7C7B72;padding-top:2px}
+        .feature-list b{display:block;font-size:13px;font-weight:600;color:#EDECE4}
+        .feature-list .d{display:block;font-size:12px;color:#8E8D82;margin-top:2px}
+        .auth-foot{font-size:11.5px;color:#6F6E66;letter-spacing:.02em}
+        .auth-panel{display:flex;align-items:center;justify-content:center;padding:48px 40px;background:var(--surface)}
+        .auth-card{width:100%;max-width:352px}
+        .auth-mobile-brand{display:none;margin-bottom:34px}
+        .auth-card h2{font-size:23px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+        .auth-sub{font-size:13px;color:var(--muted);margin-top:5px}
+        #loginPanel,#regPanel{margin-top:26px}
+        .auth-switch{margin-top:18px;text-align:center;font-size:12.5px;color:var(--muted)}
+        #notice{margin-top:18px}
+
+        /* forms */
+        .form-stack{display:flex;flex-direction:column;gap:14px}
+        .form-stack--narrow{max-width:340px}
+        .field label,.flabel{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:6px}
+        .flabel{font-size:11px;letter-spacing:.04em;color:var(--muted);margin-bottom:5px}
+        .input{width:100%;height:40px;padding:0 12px;border:1px solid var(--line-2);border-radius:var(--r-md);background:#fff;font-size:13.5px;color:var(--ink);transition:border-color .15s,box-shadow .15s;outline:none}
+        .input::placeholder{color:var(--faint)}
+        .input:hover{border-color:#BFBEB4}
+        .input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(43,84,216,.12)}
+        select.input{appearance:none;-webkit-appearance:none;padding-right:30px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2377776F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+        .input--auto{width:auto;min-width:132px}
+
+        /* buttons */
+        .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border:1px solid transparent;border-radius:var(--r-md);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s;user-select:none}
+        .btn:disabled{opacity:.65;cursor:default}
+        .btn--sm{height:30px;padding:0 10px;font-size:12px;border-radius:var(--r-sm)}
+        .btn--full{width:100%;height:40px}
+        .btn--block{width:100%}
+        .btn--primary{background:var(--accent);color:#fff}
+        .btn--primary:hover{background:var(--accent-dark)}
+        .btn--ghost{background:#fff;border-color:var(--line-2);color:var(--ink-2)}
+        .btn--ghost:hover{background:var(--surface-2);border-color:#BFBEB4}
+        .btn--dark{background:var(--ink);color:#fff}
+        .btn--dark:hover{background:#2C2C27}
+        .link{color:var(--accent);font-weight:600;cursor:pointer}
+        .link:hover{text-decoration:underline}
+
+        /* notices */
+        .notice{padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);font-size:12.5px;line-height:1.55;background:var(--surface-2);color:var(--ink-2)}
+        .notice--error{background:var(--red-soft);border-color:var(--red-line);color:var(--red)}
+        .notice--ok{background:var(--green-soft);border-color:var(--green-line);color:var(--green-dark)}
+
+        /* shell */
+        .shell{display:flex;min-height:100vh}
+        .sidebar{position:sticky;top:0;height:100vh;width:228px;flex:none;display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line);z-index:40}
+        .sb-brand{height:56px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line);flex:none}
+        .sb-brand-name{font-size:13px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+        .sb-brand-sub{font-size:10.5px;color:var(--faint);margin-top:1px}
+        .sb-nav{flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:2px;overflow:auto}
+        .nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r-md);font-size:13px;font-weight:500;color:var(--ink-2);cursor:pointer;text-decoration:none;transition:background .15s,color .15s;user-select:none}
+        .nav-item:hover{background:#F2F2EE;color:var(--ink)}
+        .nav-on{background:var(--accent-soft);color:var(--accent);font-weight:600;box-shadow:inset 0 0 0 1px var(--accent-line)}
+        .nav-on:hover{background:var(--accent-soft);color:var(--accent)}
+        .sb-foot{padding:12px 12px 14px;border-top:1px solid var(--line);flex:none}
+        .sb-user{display:flex;align-items:center;gap:9px;padding:0 4px 10px}
+        .avatar{width:28px;height:28px;border-radius:50%;background:#ECEBE4;color:#55554E;display:grid;place-items:center;font-size:11px;font-weight:700;overflow:hidden;flex:none}
+        .avatar img,.profile-ava img{width:100%;height:100%;object-fit:cover;display:block}
+        .sb-user-name{font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .sb-status{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--muted);margin-top:1px}
+        .sb-status i{width:5px;height:5px;border-radius:50%;background:var(--green);display:inline-block}
+        .sb-logout{width:100%;display:flex;align-items:center;gap:8px;padding:7px 8px;border:0;background:transparent;border-radius:var(--r-sm);font-size:12px;color:var(--muted);cursor:pointer;transition:background .15s,color .15s}
+        .sb-logout:hover{background:#F4EEEB;color:var(--red)}
+        .sb-logout .lucide{width:15px;height:15px}
+        .overlay{position:fixed;inset:0;background:rgba(15,15,12,.4);z-index:35}
+        .shell-main{flex:1;min-width:0;display:flex;flex-direction:column}
+        .topbar{position:sticky;top:0;z-index:30;height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 28px;background:var(--paper);border-bottom:1px solid var(--line);flex:none}
+        .topbar-left{display:flex;align-items:center;gap:10px;min-width:0}
+        .menu-btn{display:none;width:32px;height:32px;border:1px solid var(--line);background:#fff;border-radius:var(--r-sm);align-items:center;justify-content:center;cursor:pointer;color:var(--ink-2)}
+        .crumb{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+        .topbar-user{display:flex;align-items:center;gap:9px}
+        .topbar-user .name{font-size:12.5px;font-weight:600;color:var(--ink)}
+        .topbar-user .avatar{width:26px;height:26px;font-size:10.5px}
+        .content{width:100%;max-width:1160px;margin:0 auto;padding:26px 28px 72px}
+        .page-content{display:flex;flex-direction:column;gap:18px;animation:fadeUp .2s ease-out}
+        @keyframes fadeUp{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+
+        /* page head */
+        .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-top:4px}
+        .page-head h1{font-size:22px;font-weight:700;letter-spacing:-.025em;color:var(--ink);line-height:1.2}
+        .page-head p{font-size:12.5px;color:var(--muted);margin-top:5px}
+
+        /* cards */
+        .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
+        .card-pad{padding:20px}
+        .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+        .card-head--pad{padding:15px 20px;margin-bottom:0;border-bottom:1px solid var(--line)}
+        .card-title{font-size:14px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+        .card-sub{font-size:12px;color:var(--muted);margin-top:3px}
+        .card-sub code{font-size:11px;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:1px 4px}
+        .card-body{padding:18px 20px}
+
+        /* stats */
+        .summary{margin-top:16px}
+        .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface-2)}
+        .stats--5{grid-template-columns:repeat(5,minmax(0,1fr))}
+        .stat{padding:13px 16px;min-width:0}
+        .stat + .stat{border-left:1px solid var(--line)}
+        .stat-label{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--muted)}
+        .stat-value{font-size:23px;font-weight:700;letter-spacing:-.025em;line-height:1.2;margin-top:5px;color:var(--ink);white-space:nowrap}
+        .stat-value--pos{color:var(--green)}
+        .stats--5 .stat{padding:12px 14px}
+        .stats--5 .stat-value{font-size:19px}
+
+        /* chips */
+        .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+        .chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-sm);background:#fff;font-size:11.5px;color:var(--ink-2);white-space:nowrap}
+        .chip .dot{width:6px;height:6px;border-radius:2px;background:var(--ink)}
+        .chip b{font-weight:600;color:var(--ink);font-size:11.5px}
+        .chip--in .dot{background:var(--green)}
+        .chips-empty{font-size:12px;color:var(--faint)}
+
+        /* filters */
+        .filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+        .filters .input{height:36px;font-size:13px;background:var(--surface-2)}
+        .filters .input:focus{background:#fff}
+        .check{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-2);cursor:pointer;user-select:none}
+        .check input{width:14px;height:14px;accent-color:var(--accent);cursor:pointer;margin:0}
+
+        /* loading / empty */
+        .loading{display:flex;align-items:center;justify-content:center;gap:8px;padding:34px 0;color:var(--muted);font-size:12.5px}
+        .empty{border:1px dashed var(--line-2);border-radius:10px;padding:30px 16px;text-align:center;font-size:12.5px;color:var(--muted);background:var(--surface-2)}
+        .spinner{display:inline-block;width:16px;height:16px;flex:none;border-radius:50%;border:2px solid #E0DFD8;border-top-color:var(--accent);animation:spin .7s linear infinite}
+        .spinner--sm{width:12px;height:12px}
+        .spinner--light{border-color:rgba(255,255,255,.35);border-top-color:#fff}
+        @keyframes spin{to{transform:rotate(360deg)}}
+
+        /* transactions */
+        .tx-list{display:flex;flex-direction:column;margin:0 -8px}
+        .tx{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 8px;border-radius:var(--r-md);position:relative}
+        .tx + .tx::before{content:"";position:absolute;left:8px;right:8px;top:0;height:1px;background:var(--line)}
+        .tx:hover{background:var(--surface-2)}
+        .tx--hl{background:#FBF6EA;box-shadow:inset 2px 0 0 #B8892F}
+        .tx-main{min-width:0;flex:1}
+        .tx-merchant{font-size:13.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.005em}
+        .tx-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:4px;font-size:11.5px;color:var(--muted)}
+        .tx-meta .mono{color:var(--faint);font-size:11px}
+        .tx-side{display:flex;align-items:center;gap:10px;flex:none}
+        .tx-amount{font-size:15px;font-weight:700;letter-spacing:-.015em;color:var(--ink);white-space:nowrap;text-align:right;min-width:76px}
+        .tx-amount.pos{color:var(--green)}
+        .tx-actions{display:flex;align-items:center;gap:4px;justify-content:flex-end}
+        @media (hover:hover){.tx-actions{opacity:0;transition:opacity .12s}.tx:hover .tx-actions,.tx:focus-within .tx-actions{opacity:1}}
+        .mini-btn{height:26px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-sm);background:#fff;font-size:11.5px;font-weight:500;color:var(--ink-2);cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+        .mini-btn:hover{background:var(--surface-2);border-color:var(--line-2);color:var(--ink)}
+        .mini-btn--primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+        .mini-btn--primary:hover{background:var(--accent-dark);border-color:var(--accent-dark);color:#fff}
+        .mini-btn--danger{color:var(--red)}
+        .mini-btn--danger:hover{background:var(--red-soft);border-color:var(--red-line);color:var(--red)}
+        .mini-select{height:26px;max-width:88px;padding:0 4px;border:1px solid var(--line);border-radius:var(--r-sm);background:#fff;font-size:11.5px;color:var(--ink-2);cursor:pointer;outline:none}
+        .mini-select:focus{border-color:var(--accent)}
+        .badge{display:inline-flex;align-items:center;height:18px;padding:0 5px;border:1px solid var(--line);border-radius:4px;background:var(--surface-2);color:var(--muted);font-size:10.5px;font-weight:600;letter-spacing:.02em}
+        .badge--review{color:var(--amber);background:var(--amber-soft);border-color:var(--amber-line)}
+        .badge--ok{color:var(--green-dark);background:var(--green-soft);border-color:var(--green-line)}
+
+        /* charts */
+        .chart-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
+        .chart-box{position:relative;height:220px}
+        .chart-box--tall{height:240px}
+        .chart-box--bar{height:250px}
+        .chart-box--sm{height:200px}
+
+        /* tools */
+        .tools{display:flex;flex-direction:column;gap:12px}
+        .section-label{font-size:11px;font-weight:600;letter-spacing:.09em;color:var(--muted);text-transform:uppercase;padding-top:4px}
+        .token-head{margin-bottom:0}
+        .btn-row{display:flex;align-items:center;gap:6px;flex:none}
+        .tool-head{display:flex;align-items:center;gap:9px;min-width:0}
+        .tool-icon{width:28px;height:28px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-2);flex:none}
+        .tool-icon .lucide{width:14px;height:14px}
+        .tool-title{font-size:13px;font-weight:600;color:var(--ink)}
+        .tool-desc{font-size:12px;color:var(--muted);margin:6px 0 12px;line-height:1.5}
+        .token-box{display:block;margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface-2);font-family:var(--mono);font-size:11.5px;line-height:1.6;color:var(--ink-2);word-break:break-all}
+        .tk-blur{filter:blur(5px);user-select:none;transition:filter .2s}
+        .tk-blur.show{filter:none;user-select:text}
+        .tool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+        .tool-card{display:flex;flex-direction:column}
+        .inline-form{display:flex;gap:6px;margin-top:auto}
+        .inline-form .input{height:36px;font-size:13px;min-width:0;flex:1;background:var(--surface-2)}
+        .inline-form .input:focus{background:#fff}
+        .inline-form .btn{height:36px;flex:none}
+        .file-btn{cursor:pointer}
+        .file-btn input{display:none}
+        .tool-card .notice{margin-bottom:8px}
+
+        /* monthly */
+        .split-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+        .rank-list{display:flex;flex-direction:column;gap:14px}
+        .rank-row{display:flex;align-items:baseline;gap:8px}
+        .rank-idx{font-size:10.5px;color:var(--faint);flex:none}
+        .rank-name{font-size:13px;font-weight:500;color:var(--ink);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .rank-amt{font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
+        .rank-bar{height:3px;background:#EEEDE7;border-radius:99px;margin-top:7px;overflow:hidden}
+        .rank-bar i{display:block;height:100%;background:var(--ink);border-radius:99px}
+        .rank-sub{font-size:11px;color:var(--faint);margin-top:4px}
+        .ai-head{display:flex;align-items:center;gap:10px}
+        .ai-tag{height:26px;padding:0 7px;border-radius:6px;background:var(--ink);color:#fff;font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.06em;display:inline-grid;place-items:center}
+        .ai-empty-note{font-size:13px;color:var(--muted);margin:0}
+        .ai-loading{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12.5px;color:var(--muted)}
+        .ai-body{font-size:13.5px;line-height:1.85;color:var(--ink-2)}
+        .ai-body strong{color:var(--ink);font-weight:600}
+        .ai-h{font-size:13.5px;font-weight:600;color:var(--ink);margin-top:4px}
+        .ai-li{position:relative;padding-left:14px;margin:3px 0}
+        .ai-li::before{content:"";position:absolute;left:2px;top:.72em;width:4px;height:4px;border-radius:50%;background:var(--faint)}
+        .ai-gap{height:10px}
+
+        /* report */
+        .report-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
+        .duo-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+        .cat-list{display:flex;flex-direction:column;gap:13px}
+        .cat-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+        .cat-name{font-size:13px;font-weight:500;color:var(--ink)}
+        .cat-amt{font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
+        .bar{height:3px;background:#EEEDE7;border-radius:99px;overflow:hidden;margin-top:7px}
+        .bar i{display:block;height:100%;border-radius:99px;background:var(--ink)}
+        .bar .bar--pos{background:var(--green)}
+        .bar .bar--ink{background:var(--ink)}
+        .cat-sub{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:4px}
+
+        /* account */
+        .profile-top{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+        .profile-ava-wrap{position:relative;flex:none}
+        .profile-ava{width:64px;height:64px;border-radius:14px;background:#ECEBE4;color:#55554E;display:grid;place-items:center;font-size:22px;font-weight:700;overflow:hidden}
+        .profile-ava-edit{position:absolute;inset:0;border-radius:14px;display:grid;place-items:center;background:rgba(15,15,12,.48);color:#fff;opacity:0;transition:opacity .15s;cursor:pointer}
+        .profile-ava-wrap:hover .profile-ava-edit,.profile-ava-edit:focus-within{opacity:1}
+        .profile-ava-edit input{display:none}
+        .profile-name{font-size:16px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+        .profile-hint{font-size:11.5px;color:var(--faint);margin-top:3px}
+        .kv{border-top:1px solid var(--line)}
+        .kv-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}
+        .kv-row:last-child{border-bottom:0}
+        .kv-row>span{color:var(--muted);font-size:12.5px;flex:none}
+        .kv-val{color:var(--ink);font-weight:500;min-width:0;text-align:right;overflow-wrap:anywhere}
+        .kv-val.mono{font-size:12px;font-weight:400;color:var(--ink-2)}
+        .kv-trunc{max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .profile-card .notice{margin-bottom:14px}
+        .pwd-card .notice{margin-bottom:12px}
+        .pwd-card .form-stack{margin-top:16px}
+
+        /* modal */
+        .modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(15,15,12,.45)}
+        .modal.flex{display:flex}
+        .modal-card{width:100%;max-width:520px;max-height:90vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-modal)}
+        .modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}
+        .modal-head h2{font-size:15px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+        .modal-hint{font-size:11.5px;color:var(--faint)}
+        .modal-body{padding:18px 20px}
+        .modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+        .modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:0 20px 18px}
+        .code-block{margin:0;max-height:190px;overflow:auto;padding:11px 12px;border-radius:var(--r-md);background:#161614;color:#D8D7CF;font-family:var(--mono);font-size:11px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+        .det-label{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--muted);margin:0 0 6px}
+        .modal-body section + section{margin-top:14px}
+
+        /* responsive */
+        @media (max-width:1024px){
+            .auth-art{display:none}
+            .auth{grid-template-columns:1fr}
+            .auth-panel{padding:40px 24px}
+            .auth-mobile-brand{display:flex}
+            .sidebar{position:fixed;left:0;top:0;transform:translateX(-100%);transition:transform .2s ease;box-shadow:0 0 40px rgba(0,0,0,.12)}
+            .sidebar.open{transform:none}
+            .menu-btn{display:inline-flex}
+            .topbar{padding:0 16px}
+            .content{padding:20px 16px 56px}
+        }
+        @media (max-width:900px){
+            .chart-grid,.split-grid,.report-grid,.duo-grid,.tool-grid{grid-template-columns:1fr}
+            .filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+        }
+        @media (max-width:640px){
+            .page-head h1{font-size:20px}
+            .card-pad{padding:16px}
+            .card-head{flex-wrap:wrap}
+            .card-head--pad{padding:14px 16px}
+            .card-body{padding:16px}
+            .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+            .stat{padding:11px 10px}
+            .stat-value{font-size:17px;margin-top:4px;letter-spacing:-.02em}
+            .stats--5{grid-template-columns:repeat(2,minmax(0,1fr))}
+            .stats--5 .stat{padding:11px 12px}
+            .stats--5 .stat-value{font-size:17px}
+            .stats--5 .stat:nth-child(odd){border-left:0}
+            .stats--5 .stat:nth-child(even){border-left:1px solid var(--line)}
+            .stats--5 .stat:nth-child(-n+2){border-top:0}
+            .stats--5 .stat:nth-child(n+3){border-top:1px solid var(--line)}
+            .tx{flex-wrap:wrap;row-gap:8px}
+            .tx-side{width:100%;justify-content:space-between}
+            .tx-actions{flex-wrap:wrap;opacity:1}
+            .tx-amount{text-align:left;min-width:0}
+            .modal-grid{grid-template-columns:1fr}
+            .auth-hero h1{font-size:40px}
+            .kv-trunc{max-width:150px}
+        }
     </style>
 </head>
-<body class="bg-clay-50 text-clay-800 min-h-screen">
+<body>
 
 <!-- AUTH -->
-<div id="authPage" class="min-h-screen flex">
-    <div class="hidden lg:flex lg:w-[50%] bg-sand-100 relative overflow-hidden">
-        <div class="absolute inset-0" style="background:radial-gradient(circle at 70% 30%,rgba(240,85,64,0.06),transparent 50%),radial-gradient(circle at 30% 70%,rgba(94,128,94,0.05),transparent 50%)"></div>
-        <div class="relative z-10 flex flex-col justify-between p-10 xl:p-14 w-full">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-2xl bg-coral-500 flex items-center justify-center"><span class="text-white text-sm font-extrabold tracking-tighter">AB</span></div>
-                <span class="text-base font-bold text-clay-700">AutoBookkeeper</span>
-            </div>
-            <div class="max-w-md">
-                <h1 class="text-[42px] xl:text-[50px] font-extrabold text-clay-900 leading-[1.08] tracking-tight">截图即记账<br><span class="text-coral-500">让 AI 帮你管钱</span></h1>
-                <p class="mt-4 text-base text-clay-500 leading-relaxed">上传支付截图，AI 自动识别金额、商户和分类。iPhone 快捷指令一键上传，数据完全私有。</p>
-                <div class="flex gap-5 mt-8">
-                    <div class="flex items-center gap-2"><i data-lucide="sparkles" class="w-5 h-5 text-coral-400" stroke-width="1.5"></i><span class="text-sm font-semibold text-clay-600">AI 识别</span></div>
-                    <div class="flex items-center gap-2"><i data-lucide="lock" class="w-5 h-5 text-sage-500" stroke-width="1.5"></i><span class="text-sm font-semibold text-clay-600">私有部署</span></div>
-                    <div class="flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-5 h-5 text-sand-600" stroke-width="1.5"></i><span class="text-sm font-semibold text-clay-600">月度报表</span></div>
-                </div>
-            </div>
-            <p class="text-xs text-clay-400">&copy; 2026 AutoBookkeeper</p>
+<div id="authPage" class="auth">
+    <section class="auth-art">
+        <div class="brand brand--light"><span class="logo">AB</span><span>AutoBookkeeper</span></div>
+        <div class="auth-hero">
+            <p class="eyebrow">Personal Ledger · 个人自动账本</p>
+            <h1>截图。<br><span class="dim">入账。</span></h1>
+            <p class="lede">把支付截图交给 AI，自动读出金额、商户、日期与分类，记进你自己的账本。</p>
+            <ol class="feature-list">
+                <li><span class="idx">01</span><div><b>识别</b><span class="d">多模态模型读取截图中的交易信息</span></div></li>
+                <li><span class="idx">02</span><div><b>入账</b><span class="d">iPhone 轻点背面，快捷指令自动上传</span></div></li>
+                <li><span class="idx">03</span><div><b>复盘</b><span class="d">月度、年度报表与分类统计</span></div></li>
+            </ol>
         </div>
-    </div>
-    <div class="flex-1 flex items-center justify-center p-6 sm:p-10 bg-white">
-        <div class="w-full max-w-sm">
-            <div class="flex items-center gap-2.5 mb-10 lg:hidden">
-                <div class="w-9 h-9 rounded-xl bg-coral-500 flex items-center justify-center"><span class="text-white text-xs font-extrabold tracking-tighter">AB</span></div>
-                <span class="text-base font-bold text-clay-700">AutoBookkeeper</span>
+        <p class="auth-foot">© 2026 AutoBookkeeper</p>
+    </section>
+    <section class="auth-panel">
+        <div class="auth-card">
+            <div class="brand auth-mobile-brand"><span class="logo">AB</span><span>AutoBookkeeper</span></div>
+            <h2 id="authTitle">登录</h2>
+            <p id="authSub" class="auth-sub">使用账号继续</p>
+            <div id="notice" class="notice notice--error hidden"></div>
+            <div id="loginPanel">
+                <div class="form-stack">
+                    <div class="field"><label for="loginUsername">用户名</label><input id="loginUsername" type="text" autocomplete="username" minlength="3" class="input" placeholder="输入用户名"></div>
+                    <div class="field"><label for="loginPassword">密码</label><input id="loginPassword" type="password" autocomplete="current-password" minlength="6" class="input" placeholder="输入密码"></div>
+                    <button onclick="loginAccount()" class="btn btn--primary btn--full">登录</button>
+                </div>
+                <p class="auth-switch">还没有账号？<a onclick="showReg()" class="link">注册</a></p>
             </div>
-            <h2 id="authTitle" class="text-2xl font-extrabold text-clay-900 tracking-tight">欢迎回来 👋</h2>
-            <p id="authSub" class="text-sm text-clay-400 mt-1.5">登录你的账号开始记账</p>
-            <div id="notice" class="hidden mt-5 text-sm text-coral-700 bg-coral-50 border border-coral-200 rounded-2xl px-4 py-3"></div>
-            <div id="loginPanel" class="mt-7 space-y-4">
-                <div><label class="block text-xs font-semibold text-clay-500 mb-1.5">用户名</label><input id="loginUsername" type="text" autocomplete="username" minlength="3" class="w-full h-11 px-4 text-sm bg-clay-50 border border-clay-200 rounded-2xl text-clay-800 placeholder-clay-300 outline-none focus:border-coral-400 focus:ring-2 focus:ring-coral-100 transition-all" placeholder="输入用户名"></div>
-                <div><label class="block text-xs font-semibold text-clay-500 mb-1.5">密码</label><input id="loginPassword" type="password" autocomplete="current-password" minlength="6" class="w-full h-11 px-4 text-sm bg-clay-50 border border-clay-200 rounded-2xl text-clay-800 placeholder-clay-300 outline-none focus:border-coral-400 focus:ring-2 focus:ring-coral-100 transition-all" placeholder="输入密码"></div>
-                <button onclick="loginAccount()" class="w-full h-11 bg-coral-500 hover:bg-coral-600 text-white text-sm font-bold rounded-2xl transition-all shadow-lg shadow-coral-500/20 hover:shadow-coral-500/30 cursor-pointer">登录</button>
-                <p class="text-sm text-clay-400 text-center">还没有账号？<a onclick="showReg()" class="text-coral-500 font-semibold cursor-pointer hover:text-coral-600">注册</a></p>
-            </div>
-            <div id="regPanel" class="hidden mt-7 space-y-4">
-                <div><label class="block text-xs font-semibold text-clay-500 mb-1.5">用户名</label><input id="regUser" type="text" autocomplete="username" minlength="3" class="w-full h-11 px-4 text-sm bg-clay-50 border border-clay-200 rounded-2xl text-clay-800 placeholder-clay-300 outline-none focus:border-coral-400 focus:ring-2 focus:ring-coral-100 transition-all" placeholder="至少 3 位"></div>
-                <div><label class="block text-xs font-semibold text-clay-500 mb-1.5">密码</label><input id="regPass" type="password" autocomplete="new-password" minlength="6" class="w-full h-11 px-4 text-sm bg-clay-50 border border-clay-200 rounded-2xl text-clay-800 placeholder-clay-300 outline-none focus:border-coral-400 focus:ring-2 focus:ring-coral-100 transition-all" placeholder="至少 6 位"></div>
-                <div><label class="block text-xs font-semibold text-clay-500 mb-1.5">邀请码</label><input id="regCode" type="password" class="w-full h-11 px-4 text-sm bg-clay-50 border border-clay-200 rounded-2xl text-clay-800 placeholder-clay-300 outline-none focus:border-coral-400 focus:ring-2 focus:ring-coral-100 transition-all" placeholder="输入邀请码"></div>
-                <button onclick="regAccount()" class="w-full h-11 bg-coral-500 hover:bg-coral-600 text-white text-sm font-bold rounded-2xl transition-all shadow-lg shadow-coral-500/20 hover:shadow-coral-500/30 cursor-pointer">注册</button>
-                <p class="text-sm text-clay-400 text-center">已有账号？<a onclick="showLogin()" class="text-coral-500 font-semibold cursor-pointer hover:text-coral-600">登录</a></p>
+            <div id="regPanel" class="hidden">
+                <div class="form-stack">
+                    <div class="field"><label for="regUser">用户名</label><input id="regUser" type="text" autocomplete="username" minlength="3" class="input" placeholder="至少 3 位"></div>
+                    <div class="field"><label for="regPass">密码</label><input id="regPass" type="password" autocomplete="new-password" minlength="6" class="input" placeholder="至少 6 位"></div>
+                    <div class="field"><label for="regCode">邀请码</label><input id="regCode" type="password" class="input" placeholder="输入邀请码"></div>
+                    <button onclick="regAccount()" class="btn btn--primary btn--full">注册</button>
+                </div>
+                <p class="auth-switch">已有账号？<a onclick="showLogin()" class="link">登录</a></p>
             </div>
             <input id="token" type="hidden">
         </div>
-    </div>
+    </section>
 </div>
 
 <!-- APP SHELL -->
-<div id="appShell" class="hidden min-h-screen flex">
-    <!-- Sidebar -->
-    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-30 h-screen w-60 bg-white border-r border-clay-100 flex-shrink-0 flex flex-col transition-transform -translate-x-full lg:translate-x-0 shadow-sm">
-        <div class="h-16 flex items-center gap-3 px-5 border-b border-clay-100">
-            <div class="w-9 h-9 rounded-2xl bg-coral-500 flex items-center justify-center"><span class="text-white text-xs font-extrabold tracking-tighter">AB</span></div>
-            <div><span class="text-sm font-bold text-clay-800 block leading-tight">AutoBookkeeper</span><span class="text-[11px] text-clay-400">AI 记账助手</span></div>
+<div id="appShell" class="shell hidden">
+    <aside id="sidebar" class="sidebar">
+        <div class="sb-brand">
+            <span class="logo">AB</span>
+            <div><div class="sb-brand-name">AutoBookkeeper</div><div class="sb-brand-sub">个人自动账本</div></div>
         </div>
-        <nav class="flex-1 p-4 space-y-1">
-            <a onclick="go('dashboard')" data-nav="dashboard" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-2xl text-sm cursor-pointer text-clay-500 hover:bg-clay-50 hover:text-clay-700 transition-all">
-                <i data-lucide="home" class="w-[18px] h-[18px]" stroke-width="1.5"></i> 首页
-            </a>
-            <a onclick="go('report')" data-nav="report" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-2xl text-sm cursor-pointer text-clay-500 hover:bg-clay-50 hover:text-clay-700 transition-all">
-                <i data-lucide="bar-chart-3" class="w-[18px] h-[18px]" stroke-width="1.5"></i> 年度报告
-            </a>
-            <a onclick="go('monthly')" data-nav="monthly" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-2xl text-sm cursor-pointer text-clay-500 hover:bg-clay-50 hover:text-clay-700 transition-all">
-                <i data-lucide="calendar" class="w-[18px] h-[18px]" stroke-width="1.5"></i> 月度报告
-            </a>
-            <a onclick="go('account')" data-nav="account" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-2xl text-sm cursor-pointer text-clay-500 hover:bg-clay-50 hover:text-clay-700 transition-all">
-                <i data-lucide="user-cog" class="w-[18px] h-[18px]" stroke-width="1.5"></i> 账号设置
-            </a>
+        <nav class="sb-nav">
+            <a onclick="go('dashboard')" data-nav="dashboard" class="nav-item"><i data-lucide="home"></i>总览</a>
+            <a onclick="go('monthly')" data-nav="monthly" class="nav-item"><i data-lucide="calendar"></i>月度报告</a>
+            <a onclick="go('report')" data-nav="report" class="nav-item"><i data-lucide="bar-chart-3"></i>年度报告</a>
+            <a onclick="go('account')" data-nav="account" class="nav-item"><i data-lucide="user-cog"></i>账号设置</a>
         </nav>
-        <div class="p-4 border-t border-clay-100">
-            <div class="flex items-center gap-3 px-3 py-2 mb-2">
-                <div id="sbAva" class="w-9 h-9 rounded-full bg-coral-100 text-coral-600 grid place-items-center text-xs font-bold overflow-hidden ring-2 ring-coral-200"></div>
-                <div class="min-w-0"><div id="sbUser" class="text-sm font-bold text-clay-800 truncate"></div><div class="text-[11px] text-emerald-500 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>在线</div></div>
+        <div class="sb-foot">
+            <div class="sb-user">
+                <div id="sbAva" class="avatar"></div>
+                <div style="min-width:0"><div id="sbUser" class="sb-user-name"></div><div class="sb-status"><i></i>在线</div></div>
             </div>
-            <button onclick="logout()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-2xl text-sm text-clay-400 hover:bg-coral-50 hover:text-coral-600 transition-all cursor-pointer">
-                <i data-lucide="log-out" class="w-4 h-4" stroke-width="1.5"></i> 退出登录
-            </button>
+            <button onclick="logout()" class="sb-logout"><i data-lucide="log-out"></i>退出登录</button>
         </div>
     </aside>
-    <div id="sidebarOverlay" onclick="toggleSB()" class="fixed inset-0 z-20 bg-black/30 backdrop-blur-sm hidden lg:hidden"></div>
-
-    <div class="flex-1 flex flex-col min-w-0">
-        <header class="sticky top-0 z-20 h-16 bg-white/70 backdrop-blur-xl border-b border-clay-100 flex items-center px-4 sm:px-6 justify-between">
-            <button onclick="toggleSB()" class="lg:hidden p-2 rounded-xl hover:bg-clay-100 transition-colors cursor-pointer"><i data-lucide="menu" class="w-5 h-5 text-clay-500" stroke-width="1.5"></i></button>
-            <div class="hidden lg:block"></div>
-            <div class="flex items-center gap-3">
-                <div class="text-right"><span id="hdrUser" class="text-sm font-bold text-clay-800 block leading-tight"></span><span class="text-[11px] text-clay-400">在线</span></div>
-                <div id="hdrAva" class="w-9 h-9 rounded-full bg-coral-100 text-coral-600 grid place-items-center text-xs font-bold overflow-hidden ring-2 ring-coral-200"></div>
+    <div id="sidebarOverlay" class="overlay hidden" onclick="toggleSB()"></div>
+    <div class="shell-main">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="menu-btn" onclick="toggleSB()" aria-label="打开菜单"><i data-lucide="menu"></i></button>
+                <span id="crumbTitle" class="crumb"></span>
+            </div>
+            <div class="topbar-user">
+                <span id="hdrUser" class="name"></span>
+                <div id="hdrAva" class="avatar"></div>
             </div>
         </header>
 
-        <main class="flex-1 overflow-auto p-4 sm:p-6 lg:p-8 space-y-6 fade-up">
+        <main class="content">
 
             <!-- DASHBOARD -->
-            <div id="page-dashboard" class="page-content space-y-6">
-                <div class="flex items-center justify-between">
-                    <div><h1 class="text-xl font-extrabold text-clay-900 tracking-tight">你好，<span id="wName" class="text-coral-500"></span> 👋</h1><p class="text-sm text-clay-400 mt-0.5">今天也要好好记账呀</p></div>
+            <div id="page-dashboard" class="page-content">
+                <div class="page-head"><div><h1>概览</h1><p>当月收支与最近账目</p></div></div>
+
+                <div id="dashNotice" class="notice hidden"></div>
+
+                <section class="card card-pad">
+                    <div class="card-head">
+                        <div><h2 class="card-title">月份账目</h2><p class="card-sub" id="monthLbl"></p></div>
+                        <button onclick="exportCsv()" class="btn btn--ghost btn--sm"><i data-lucide="download"></i>导出</button>
+                    </div>
+                    <div class="filters">
+                        <div><label class="flabel" for="monthF">月份</label><input id="monthF" type="month" onchange="loadDash()" class="input"></div>
+                        <div><label class="flabel" for="merchF">商户</label><input id="merchF" type="search" placeholder="关键字" oninput="renderTx()" class="input"></div>
+                        <div><label class="flabel" for="idF">ID</label><input id="idF" type="search" placeholder="例如 520" oninput="renderTx()" class="input"></div>
+                        <div><label class="flabel" for="typeF">类型</label><select id="typeF" onchange="updCatF();renderTx()" class="input"><option value="">全部</option><option value="支出">支出</option><option value="收入">收入</option></select></div>
+                        <div><label class="flabel" for="catF">分类</label><select id="catF" onchange="renderTx()" class="input"><option value="">全部</option></select></div>
+                    </div>
+                    <div id="summary" class="summary"><div class="loading"><span class="spinner"></span>加载中</div></div>
+                </section>
+
+                <section class="card card-pad">
+                    <div class="card-head">
+                        <div><h2 class="card-title">最近账目</h2><p class="card-sub">按交易日期倒序 · 悬停可编辑</p></div>
+                        <label class="check"><input id="revOnly" type="checkbox" onchange="renderTx()"><span>只看需复核</span></label>
+                    </div>
+                    <div id="txList"><div class="loading"><span class="spinner"></span>加载中</div></div>
+                </section>
+
+                <div class="chart-grid">
+                    <section class="card card-pad">
+                        <div class="card-head"><div><h3 class="card-title">收支趋势</h3><p class="card-sub">近 6 个月</p></div></div>
+                        <div class="chart-box"><canvas id="trendChart"></canvas></div>
+                    </section>
+                    <section class="card card-pad">
+                        <div class="card-head"><div><h3 class="card-title">支出分类</h3><p class="card-sub">当月构成</p></div></div>
+                        <div class="chart-box"><canvas id="catChart"></canvas></div>
+                    </section>
                 </div>
 
-                <!-- Token -->
-                <div class="bg-white rounded-3xl border border-clay-100 p-6 shadow-sm">
-                    <div class="flex items-center justify-between mb-4">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-2xl bg-sand-100 grid place-items-center"><i data-lucide="key-round" class="w-5 h-5 text-sand-600" stroke-width="1.5"></i></div>
-                            <div><div class="text-sm font-bold text-clay-800">API Token</div><div class="text-[11px] text-clay-400">iPhone 快捷指令 · X-API-Token</div></div>
+                <section class="tools">
+                    <div class="section-label">接入与工具</div>
+                    <div class="card card-pad token-card">
+                        <div class="card-head token-head">
+                            <div class="tool-head">
+                                <span class="tool-icon"><i data-lucide="key-round"></i></span>
+                                <div><div class="tool-title">API Token</div><p class="card-sub">iPhone 快捷指令 · <code>X-API-Token</code> 请求头</p></div>
+                            </div>
+                            <div class="btn-row">
+                                <button onclick="toggleTkn()" class="btn btn--ghost btn--sm"><i data-lucide="eye" id="tknEye"></i><span id="tknLbl">显示</span></button>
+                                <button onclick="copyTkn()" class="btn btn--primary btn--sm"><i data-lucide="copy"></i>复制</button>
+                            </div>
                         </div>
-                        <div class="flex gap-2">
-                            <button onclick="toggleTkn()" class="h-8 px-3 text-xs font-semibold text-clay-500 bg-clay-50 border border-clay-200 rounded-xl hover:bg-clay-100 transition-all flex items-center gap-1.5 cursor-pointer"><i data-lucide="eye" class="w-3.5 h-3.5" id="tknEye" stroke-width="1.5"></i><span id="tknLbl">显示</span></button>
-                            <button onclick="copyTkn()" class="h-8 px-3 text-xs font-bold text-white bg-coral-500 rounded-xl hover:bg-coral-600 transition-all flex items-center gap-1.5 shadow-sm shadow-coral-500/20 cursor-pointer"><i data-lucide="copy" class="w-3.5 h-3.5" stroke-width="1.5"></i> 复制</button>
+                        <code id="tknDisp" class="token-box tk-blur">加载中...</code>
+                    </div>
+
+                    <div class="tool-grid">
+                        <div class="card card-pad tool-card">
+                            <div class="tool-head"><span class="tool-icon"><i data-lucide="search"></i></span><div class="tool-title">快速定位</div></div>
+                            <p class="tool-desc">输入交易 ID，跳到对应月份</p>
+                            <div class="inline-form"><input id="locId" type="search" placeholder="交易 ID" class="input"><button onclick="locateTx()" class="btn btn--dark">定位</button></div>
+                        </div>
+                        <div class="card card-pad tool-card">
+                            <div class="tool-head"><span class="tool-icon"><i data-lucide="database"></i></span><div class="tool-title">旧数据迁移</div></div>
+                            <p class="tool-desc">用旧版 Token 迁移历史账单</p>
+                            <div class="inline-form"><input id="legacyTkn" type="password" placeholder="旧版 Token" class="input"><button onclick="migrate()" class="btn btn--dark">迁移</button></div>
+                        </div>
+                        <div class="card card-pad tool-card">
+                            <div class="tool-head"><span class="tool-icon"><i data-lucide="upload"></i></span><div class="tool-title">导入账单</div></div>
+                            <p class="tool-desc">支付宝 / 微信 CSV、XLSX</p>
+                            <div id="importNotice" class="notice notice--error hidden"></div>
+                            <div id="importResult" class="notice notice--ok hidden"></div>
+                            <label class="btn btn--ghost btn--block file-btn"><i data-lucide="file-up"></i>选择文件<input id="importFile" type="file" accept=".csv,.xlsx,.CSV,.XLSX" onchange="importBills(this)"></label>
                         </div>
                     </div>
-                    <code id="tknDisp" class="block text-sm font-mono text-clay-600 break-all bg-clay-50 rounded-2xl px-4 py-3 border border-clay-100 tk-blur select-none">加载中...</code>
-                </div>
-
-                <div id="dashNotice" class="hidden text-sm text-coral-700 bg-coral-50 border border-coral-200 rounded-2xl px-4 py-3"></div>
-
-                <!-- Quick -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div class="bg-white rounded-3xl border border-clay-100 p-5 shadow-sm">
-                        <div class="flex items-center gap-2.5 mb-2"><div class="w-8 h-8 rounded-xl bg-sage-50 grid place-items-center"><i data-lucide="search" class="w-4 h-4 text-sage-600" stroke-width="1.5"></i></div><h3 class="text-sm font-bold text-clay-800">快速定位</h3></div>
-                        <p class="text-xs text-clay-400 mb-3">输入交易 ID 跳到对应月份</p>
-                        <div class="flex gap-2">
-                            <input id="locId" type="search" placeholder="交易 ID" class="flex-1 h-10 px-3.5 text-sm bg-clay-50 border border-clay-200 rounded-xl text-clay-800 placeholder-clay-300 outline-none focus:border-coral-400 focus:ring-2 focus:ring-coral-100 transition-all">
-                            <button onclick="locateTx()" class="h-10 px-5 text-xs font-bold bg-coral-500 text-white rounded-xl hover:bg-coral-600 transition-all shadow-sm shadow-coral-500/20 cursor-pointer">定位</button>
-                        </div>
-                    </div>
-                    <div class="bg-white rounded-3xl border border-clay-100 p-5 shadow-sm">
-                        <div class="flex items-center gap-2.5 mb-2"><div class="w-8 h-8 rounded-xl bg-sand-100 grid place-items-center"><i data-lucide="database" class="w-4 h-4 text-sand-600" stroke-width="1.5"></i></div><h3 class="text-sm font-bold text-clay-800">旧数据迁移</h3></div>
-                        <p class="text-xs text-clay-400 mb-3">用旧版 Token 迁移账单</p>
-                        <div class="flex gap-2">
-                            <input id="legacyTkn" type="password" placeholder="旧版 Token" class="flex-1 h-10 px-3.5 text-sm bg-clay-50 border border-clay-200 rounded-xl text-clay-800 placeholder-clay-300 outline-none focus:border-coral-400 focus:ring-2 focus:ring-coral-100 transition-all">
-                            <button onclick="migrate()" class="h-10 px-5 text-xs font-bold bg-clay-800 text-white rounded-xl hover:bg-clay-900 transition-all cursor-pointer">迁移</button>
-                        </div>
-                    </div>
-                    <div class="bg-white rounded-3xl border border-clay-100 p-5 shadow-sm">
-                        <div class="flex items-center gap-2.5 mb-2"><div class="w-8 h-8 rounded-xl bg-coral-50 grid place-items-center"><i data-lucide="upload" class="w-4 h-4 text-coral-500" stroke-width="1.5"></i></div><h3 class="text-sm font-bold text-clay-800">导入账单</h3></div>
-                        <p class="text-xs text-clay-400 mb-3">支付宝/微信 CSV/XLSX 账单</p>
-                        <div id="importNotice" class="hidden text-xs text-coral-700 bg-coral-50 border border-coral-200 rounded-xl px-3 py-2 mb-2"></div>
-                        <div id="importResult" class="hidden text-xs text-sage-700 bg-sage-50 border border-sage-200 rounded-xl px-3 py-2 mb-2"></div>
-                        <label class="flex items-center justify-center gap-2 h-10 text-xs font-bold bg-coral-500 text-white rounded-xl hover:bg-coral-600 transition-all shadow-sm shadow-coral-500/20 cursor-pointer">
-                            <i data-lucide="file-up" class="w-4 h-4" stroke-width="1.5"></i> 选择文件
-                            <input id="importFile" type="file" accept=".csv,.xlsx,.CSV,.XLSX" class="hidden" onchange="importBills(this)">
-                        </label>
-                    </div>
-                </div>
-
-                <!-- Charts -->
-                <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
-                    <div class="lg:col-span-3 bg-white rounded-3xl border border-clay-100 p-6 shadow-sm">
-                        <h3 class="text-sm font-bold text-clay-800 mb-4">收支趋势</h3>
-                        <div class="relative" style="height:220px"><canvas id="trendChart"></canvas></div>
-                    </div>
-                    <div class="lg:col-span-2 bg-white rounded-3xl border border-clay-100 p-6 shadow-sm">
-                        <h3 class="text-sm font-bold text-clay-800 mb-4">支出分类</h3>
-                        <div class="relative flex items-center justify-center" style="height:220px"><canvas id="catChart"></canvas></div>
-                    </div>
-                </div>
-
-                <!-- Summary -->
-                <div class="bg-white rounded-3xl border border-clay-100 p-6 shadow-sm">
-                    <div class="flex items-center justify-between mb-5">
-                        <h2 class="text-base font-extrabold text-clay-900 tracking-tight">月份账目</h2>
-                        <div class="flex items-center gap-3">
-                            <span id="monthLbl" class="text-xs text-clay-400 font-medium"></span>
-                            <button onclick="exportCsv()" class="h-7 px-3 text-[11px] font-bold text-clay-600 bg-clay-50 border border-clay-200 rounded-lg hover:bg-clay-100 transition-all flex items-center gap-1 cursor-pointer"><i data-lucide="download" class="w-3 h-3" stroke-width="1.5"></i> 导出</button>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
-                        <div><label class="block text-[11px] font-semibold text-clay-400 uppercase tracking-wider mb-1.5">月份</label><input id="monthF" type="month" onchange="loadDash()" class="w-full h-10 px-3 text-sm bg-clay-50 border border-clay-200 rounded-xl text-clay-800 outline-none focus:border-coral-400 transition-all"></div>
-                        <div><label class="block text-[11px] font-semibold text-clay-400 uppercase tracking-wider mb-1.5">商户</label><input id="merchF" type="search" placeholder="关键字" oninput="renderTx()" class="w-full h-10 px-3 text-sm bg-clay-50 border border-clay-200 rounded-xl text-clay-800 placeholder-clay-300 outline-none focus:border-coral-400 transition-all"></div>
-                        <div><label class="block text-[11px] font-semibold text-clay-400 uppercase tracking-wider mb-1.5">ID</label><input id="idF" type="search" placeholder="例如 33" oninput="renderTx()" class="w-full h-10 px-3 text-sm bg-clay-50 border border-clay-200 rounded-xl text-clay-800 placeholder-clay-300 outline-none focus:border-coral-400 transition-all"></div>
-                        <div><label class="block text-[11px] font-semibold text-clay-400 uppercase tracking-wider mb-1.5">类型</label><select id="typeF" onchange="updCatF();renderTx()" class="w-full h-10 px-3 text-sm bg-clay-50 border border-clay-200 rounded-xl text-clay-800 outline-none focus:border-coral-400 transition-all appearance-none"><option value="">全部</option><option value="支出">支出</option><option value="收入">收入</option></select></div>
-                        <div><label class="block text-[11px] font-semibold text-clay-400 uppercase tracking-wider mb-1.5">分类</label><select id="catF" onchange="renderTx()" class="w-full h-10 px-3 text-sm bg-clay-50 border border-clay-200 rounded-xl text-clay-800 outline-none focus:border-coral-400 transition-all appearance-none"><option value="">全部</option></select></div>
-                    </div>
-                    <div id="summary"><div class="flex items-center gap-2 text-clay-400 py-10 justify-center"><div class="w-5 h-5 border-2 border-clay-200 border-t-coral-500 rounded-full animate-spin"></div><span class="text-sm">加载中...</span></div></div>
-                </div>
-
-                <!-- Transactions -->
-                <div class="bg-white rounded-3xl border border-clay-100 p-6 shadow-sm">
-                    <div class="flex items-center justify-between mb-5">
-                        <h2 class="text-base font-extrabold text-clay-900 tracking-tight">最近账目</h2>
-                        <label class="flex items-center gap-2 cursor-pointer select-none"><input id="revOnly" type="checkbox" onchange="renderTx()" class="w-4 h-4 rounded-lg border-clay-300 text-coral-500 focus:ring-coral-200"><span class="text-xs font-semibold text-clay-400">只看需复核</span></label>
-                    </div>
-                    <div id="txList"><div class="flex items-center gap-2 text-clay-400 py-10 justify-center"><div class="w-5 h-5 border-2 border-clay-200 border-t-coral-500 rounded-full animate-spin"></div><span class="text-sm">加载中...</span></div></div>
-                </div>
+                </section>
             </div>
 
             <!-- MONTHLY REPORT -->
-            <div id="page-monthly" class="page-content hidden space-y-6">
-                <div class="flex items-center justify-between">
-                    <div><h1 class="text-xl font-extrabold text-clay-900 tracking-tight">月度报告</h1><p class="text-sm text-clay-400 mt-0.5">详细分析当月消费情况</p></div>
-                    <input id="monthlyMonth" type="month" onchange="loadMonthlyReport()" class="h-9 px-3 text-sm bg-clay-50 border border-clay-200 rounded-xl text-clay-800 outline-none focus:border-coral-400 transition-all">
+            <div id="page-monthly" class="page-content hidden">
+                <div class="page-head">
+                    <div><h1>月度报告</h1><p>当月收支、分类与高频商户</p></div>
+                    <input id="monthlyMonth" type="month" onchange="loadMonthlyReport()" class="input input--auto">
                 </div>
-
-                <!-- Summary -->
-                <div class="grid grid-cols-3 gap-3" id="monthlySummary"></div>
-
-                <!-- Category Chart + Top Merchants -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div class="bg-white rounded-3xl border border-clay-100 p-6 shadow-sm">
-                        <h3 class="text-sm font-bold text-clay-800 mb-4">支出分类</h3>
-                        <div class="relative flex items-center justify-center" style="height:240px"><canvas id="monthlyCatChart"></canvas></div>
-                    </div>
-                    <div class="bg-white rounded-3xl border border-clay-100 p-6 shadow-sm">
-                        <h3 class="text-sm font-bold text-clay-800 mb-4">高频商户 TOP5</h3>
-                        <div id="topMerchants" class="space-y-3"></div>
-                    </div>
+                <div id="monthlySummary"></div>
+                <div class="split-grid">
+                    <section class="card card-pad">
+                        <div class="card-head"><h3 class="card-title">支出分类</h3></div>
+                        <div class="chart-box chart-box--tall"><canvas id="monthlyCatChart"></canvas></div>
+                    </section>
+                    <section class="card card-pad">
+                        <div class="card-head"><h3 class="card-title">高频商户 TOP 5</h3></div>
+                        <div id="topMerchants" class="rank-list"></div>
+                    </section>
                 </div>
-
-                <!-- AI Analysis -->
-                <div class="bg-white rounded-3xl border border-clay-100 shadow-sm overflow-hidden">
-                    <div class="px-6 py-4 border-b border-clay-100 flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-coral-400 to-sand-500 grid place-items-center"><i data-lucide="sparkles" class="w-4 h-4 text-white" stroke-width="1.5"></i></div>
-                            <h3 class="text-sm font-bold text-clay-800">AI 智能分析</h3>
-                        </div>
-                        <button onclick="runAIAnalysis()" id="aiAnalyzeBtn" class="h-8 px-3 text-xs font-bold text-white bg-coral-500 rounded-xl hover:bg-coral-600 transition-all shadow-sm shadow-coral-500/20 cursor-pointer flex items-center gap-1.5">
-                            <i data-lucide="sparkles" class="w-3.5 h-3.5" stroke-width="1.5"></i> 生成分析
-                        </button>
+                <section class="card">
+                    <div class="card-head card-head--pad">
+                        <div class="ai-head"><span class="ai-tag">AI</span><div><h3 class="card-title">智能分析</h3><p class="card-sub">基于当月账目生成消费总结</p></div></div>
+                        <button onclick="runAIAnalysis()" id="aiAnalyzeBtn" class="btn btn--primary btn--sm"><i data-lucide="sparkles"></i>生成分析</button>
                     </div>
-                    <div id="aiAnalysisContent" class="p-6">
-                        <div class="text-center py-6 text-clay-400">
-                            <i data-lucide="brain" class="w-8 h-8 mx-auto mb-2 opacity-30" stroke-width="1.5"></i>
-                            <p class="text-sm">点击「生成分析」获取 AI 消费洞察</p>
-                        </div>
-                    </div>
-                </div>
+                    <div id="aiAnalysisContent" class="card-body"><p class="ai-empty-note">点击「生成分析」，让模型总结当月的消费结构与变化。</p></div>
+                </section>
             </div>
 
             <!-- REPORT -->
-            <div id="page-report" class="page-content hidden space-y-6">
-                <div class="flex items-center justify-between">
-                    <div><h1 class="text-xl font-extrabold text-clay-900 tracking-tight">年度报告</h1><p class="text-sm text-clay-400 mt-0.5">全面了解你的财务状况</p></div>
-                    <div class="flex items-center gap-2">
-                        <select id="reportYear" onchange="loadReport()" class="h-9 px-3 text-sm bg-clay-50 border border-clay-200 rounded-xl text-clay-800 outline-none focus:border-coral-400 transition-all appearance-none cursor-pointer">
-                            <option value="2026">2026</option>
-                            <option value="2025">2025</option>
-                            <option value="2024">2024</option>
-                        </select>
+            <div id="page-report" class="page-content hidden">
+                <div class="page-head">
+                    <div><h1>年度报告</h1><p>全年收支、分类与结余</p></div>
+                    <select id="reportYear" onchange="loadReport()" class="input input--auto">
+                        <option value="2026">2026 年</option>
+                        <option value="2025">2025 年</option>
+                        <option value="2024">2024 年</option>
+                    </select>
+                </div>
+                <div id="reportSummary"></div>
+                <div class="report-grid">
+                    <section class="card card-pad">
+                        <div class="card-head"><h3 class="card-title">月度收支</h3></div>
+                        <div class="chart-box chart-box--bar"><canvas id="yearlyBarChart"></canvas></div>
+                    </section>
+                    <div class="duo-grid">
+                        <section class="card card-pad">
+                            <div class="card-head"><h3 class="card-title">收入分类</h3></div>
+                            <div class="chart-box chart-box--sm"><canvas id="yearlyIncomeCat"></canvas></div>
+                        </section>
+                        <section class="card card-pad">
+                            <div class="card-head"><h3 class="card-title">支出分类</h3></div>
+                            <div class="chart-box chart-box--sm"><canvas id="yearlyExpenseCat"></canvas></div>
+                        </section>
                     </div>
                 </div>
-
-                <!-- Summary Cards -->
-                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3" id="reportSummary"></div>
-
-                <!-- Charts -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div class="bg-white rounded-3xl border border-clay-100 p-6 shadow-sm">
-                        <h3 class="text-sm font-bold text-clay-800 mb-4">月度收支</h3>
-                        <div class="relative" style="height:260px"><canvas id="yearlyBarChart"></canvas></div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-4">
-                        <div class="bg-white rounded-3xl border border-clay-100 p-6 shadow-sm">
-                            <h3 class="text-sm font-bold text-clay-800 mb-3">收入分类</h3>
-                            <div class="relative flex items-center justify-center" style="height:220px"><canvas id="yearlyIncomeCat"></canvas></div>
-                        </div>
-                        <div class="bg-white rounded-3xl border border-clay-100 p-6 shadow-sm">
-                            <h3 class="text-sm font-bold text-clay-800 mb-3">支出分类</h3>
-                            <div class="relative flex items-center justify-center" style="height:220px"><canvas id="yearlyExpenseCat"></canvas></div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Category Details -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div class="bg-white rounded-3xl border border-clay-100 p-6 shadow-sm">
-                        <h3 class="text-sm font-bold text-sage-700 mb-4">收入明细</h3>
-                        <div id="incomeDetail" class="space-y-2"></div>
-                    </div>
-                    <div class="bg-white rounded-3xl border border-clay-100 p-6 shadow-sm">
-                        <h3 class="text-sm font-bold text-coral-600 mb-4">支出明细</h3>
-                        <div id="expenseDetail" class="space-y-2"></div>
-                    </div>
+                <div class="duo-grid">
+                    <section class="card card-pad">
+                        <div class="card-head"><h3 class="card-title">收入明细</h3></div>
+                        <div id="incomeDetail" class="cat-list"></div>
+                    </section>
+                    <section class="card card-pad">
+                        <div class="card-head"><h3 class="card-title">支出明细</h3></div>
+                        <div id="expenseDetail" class="cat-list"></div>
+                    </section>
                 </div>
             </div>
 
             <!-- ACCOUNT -->
-            <div id="page-account" class="page-content hidden space-y-6">
-                <div><h1 class="text-xl font-extrabold text-clay-900 tracking-tight">账号设置</h1><p class="text-sm text-clay-400 mt-0.5">管理你的账号信息</p></div>
-
-                <div class="bg-white rounded-3xl border border-clay-100 overflow-hidden shadow-sm">
-                    <div class="h-24 bg-gradient-to-r from-coral-400 via-coral-500 to-sand-500"></div>
-                    <div class="px-6 pb-6 -mt-8">
-                        <div class="flex items-end gap-4 mb-5">
-                            <div class="relative group">
-                                <div id="pAva" class="w-20 h-20 rounded-2xl bg-white border-4 border-white shadow-lg grid place-items-center text-2xl font-extrabold text-coral-500 overflow-hidden"></div>
-                                <label class="absolute inset-0 rounded-2xl bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-                                    <i data-lucide="camera" class="w-5 h-5 text-white" stroke-width="1.5"></i>
-                                    <input id="avatarInput" type="file" accept="image/*" class="hidden" onchange="uploadAvatar(this)">
-                                </label>
-                            </div>
-                            <div class="pb-1"><div id="pDisplayName" class="text-lg font-extrabold text-clay-900">-</div><div class="text-xs text-clay-400">悬停头像可更换</div></div>
+            <div id="page-account" class="page-content hidden">
+                <div class="page-head"><div><h1>账号设置</h1><p>资料、头像与登录密码</p></div></div>
+                <section class="card card-pad profile-card">
+                    <div class="profile-top">
+                        <div class="profile-ava-wrap">
+                            <div id="pAva" class="profile-ava"></div>
+                            <label class="profile-ava-edit" title="更换头像">
+                                <i data-lucide="camera"></i>
+                                <input id="avatarInput" type="file" accept="image/*" onchange="uploadAvatar(this)">
+                            </label>
                         </div>
-                        <div id="avatarNotice" class="hidden text-sm text-coral-700 bg-coral-50 border border-coral-200 rounded-2xl px-4 py-3 mb-4"></div>
-                        <div class="space-y-0 divide-y divide-clay-100">
-                            <div class="flex items-center justify-between py-4"><div class="text-xs text-clay-400 font-medium">用户名</div><div id="pUser" class="text-sm font-bold text-clay-800">-</div></div>
-                            <div class="flex items-center justify-between py-4"><div class="text-xs text-clay-400 font-medium">Owner Key</div><div id="pKey" class="text-xs font-mono text-clay-400">-</div></div>
-                            <div class="flex items-center justify-between py-4"><div class="text-xs text-clay-400 font-medium">API Token</div><div id="pTkn" class="text-xs font-mono text-clay-400 max-w-[200px] truncate">-</div></div>
-                            <div class="flex items-center justify-between py-4"><div class="text-xs text-clay-400 font-medium">注册时间</div><div id="pDate" class="text-sm text-clay-600">-</div></div>
-                        </div>
+                        <div><div id="pDisplayName" class="profile-name">-</div><div class="profile-hint">点击头像可更换，不超过 2MB</div></div>
                     </div>
-                </div>
-
-                <div class="bg-white rounded-3xl border border-clay-100 p-6 shadow-sm">
-                    <div class="flex items-center gap-2.5 mb-1"><i data-lucide="lock" class="w-4 h-4 text-clay-400" stroke-width="1.5"></i><h3 class="text-sm font-bold text-clay-800">修改密码</h3></div>
-                    <p class="text-xs text-clay-400 mb-5">定期更换密码提高安全性</p>
-                    <div id="pwN" class="hidden text-sm text-coral-700 bg-coral-50 border border-coral-200 rounded-2xl px-4 py-3 mb-4"></div>
-                    <div id="pwS" class="hidden text-sm text-sage-700 bg-sage-50 border border-sage-200 rounded-2xl px-4 py-3 mb-4"></div>
-                    <div class="space-y-3 max-w-sm">
-                        <div><label class="block text-xs font-semibold text-clay-500 mb-1.5">当前密码</label><input id="curPw" type="password" class="w-full h-11 px-4 text-sm bg-clay-50 border border-clay-200 rounded-2xl text-clay-800 placeholder-clay-300 outline-none focus:border-coral-400 focus:ring-2 focus:ring-coral-100 transition-all" placeholder="输入当前密码"></div>
-                        <div><label class="block text-xs font-semibold text-clay-500 mb-1.5">新密码</label><input id="newPw" type="password" class="w-full h-11 px-4 text-sm bg-clay-50 border border-clay-200 rounded-2xl text-clay-800 placeholder-clay-300 outline-none focus:border-coral-400 focus:ring-2 focus:ring-coral-100 transition-all" placeholder="至少 6 位"></div>
-                        <div><label class="block text-xs font-semibold text-clay-500 mb-1.5">确认密码</label><input id="cfmPw" type="password" class="w-full h-11 px-4 text-sm bg-clay-50 border border-clay-200 rounded-2xl text-clay-800 placeholder-clay-300 outline-none focus:border-coral-400 focus:ring-2 focus:ring-coral-100 transition-all" placeholder="再次输入"></div>
-                        <button onclick="chgPw()" class="h-11 px-6 bg-coral-500 hover:bg-coral-600 text-white text-sm font-bold rounded-2xl transition-all shadow-lg shadow-coral-500/20 cursor-pointer">保存密码</button>
+                    <div id="avatarNotice" class="notice hidden"></div>
+                    <div class="kv">
+                        <div class="kv-row"><span>用户名</span><div id="pUser" class="kv-val">-</div></div>
+                        <div class="kv-row"><span>Owner Key</span><div id="pKey" class="kv-val mono">-</div></div>
+                        <div class="kv-row"><span>API Token</span><div id="pTkn" class="kv-val mono kv-trunc">-</div></div>
+                        <div class="kv-row"><span>注册时间</span><div id="pDate" class="kv-val">-</div></div>
                     </div>
-                </div>
+                </section>
+                <section class="card card-pad pwd-card">
+                    <div class="card-head"><div><h2 class="card-title">修改密码</h2><p class="card-sub">修改后请在其他设备重新登录</p></div></div>
+                    <div id="pwN" class="notice notice--error hidden"></div>
+                    <div id="pwS" class="notice notice--ok hidden"></div>
+                    <div class="form-stack form-stack--narrow">
+                        <div class="field"><label for="curPw">当前密码</label><input id="curPw" type="password" class="input" placeholder="输入当前密码"></div>
+                        <div class="field"><label for="newPw">新密码</label><input id="newPw" type="password" class="input" placeholder="至少 6 位"></div>
+                        <div class="field"><label for="cfmPw">确认新密码</label><input id="cfmPw" type="password" class="input" placeholder="再次输入新密码"></div>
+                        <div><button onclick="chgPw()" class="btn btn--primary">保存密码</button></div>
+                    </div>
+                </section>
             </div>
         </main>
     </div>
 </div>
 
 <!-- Edit Modal -->
-<div id="editBg" class="fixed inset-0 bg-clay-900/30 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-auto border border-clay-100">
-        <div class="p-6 border-b border-clay-100"><h2 class="text-base font-extrabold text-clay-900 tracking-tight">编辑账目</h2></div>
-        <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div><label class="block text-[11px] font-semibold text-clay-400 uppercase tracking-wider mb-1.5">日期</label><input id="eDate" type="date" class="w-full h-10 px-3 text-sm bg-clay-50 border border-clay-200 rounded-xl text-clay-800 outline-none focus:border-coral-400 transition-all"></div>
-            <div><label class="block text-[11px] font-semibold text-clay-400 uppercase tracking-wider mb-1.5">金额</label><input id="eAmt" type="number" step="0.01" min="0" class="w-full h-10 px-3 text-sm bg-clay-50 border border-clay-200 rounded-xl text-clay-800 outline-none focus:border-coral-400 transition-all"></div>
-            <div><label class="block text-[11px] font-semibold text-clay-400 uppercase tracking-wider mb-1.5">商户</label><input id="eMerch" type="text" class="w-full h-10 px-3 text-sm bg-clay-50 border border-clay-200 rounded-xl text-clay-800 outline-none focus:border-coral-400 transition-all"></div>
-            <div><label class="block text-[11px] font-semibold text-clay-400 uppercase tracking-wider mb-1.5">类型</label><select id="eType" onchange="updECat()" class="w-full h-10 px-3 text-sm bg-clay-50 border border-clay-200 rounded-xl text-clay-800 outline-none focus:border-coral-400 transition-all appearance-none"><option value="支出">支出</option><option value="收入">收入</option></select></div>
-            <div><label class="block text-[11px] font-semibold text-clay-400 uppercase tracking-wider mb-1.5">分类</label><select id="eCat" class="w-full h-10 px-3 text-sm bg-clay-50 border border-clay-200 rounded-xl text-clay-800 outline-none focus:border-coral-400 transition-all appearance-none"></select></div>
-            <div><label class="block text-[11px] font-semibold text-clay-400 uppercase tracking-wider mb-1.5">状态</label><select id="eStat" class="w-full h-10 px-3 text-sm bg-clay-50 border border-clay-200 rounded-xl text-clay-800 outline-none focus:border-coral-400 transition-all appearance-none"><option value="PROCESSED">已处理</option><option value="NEEDS_REVIEW">需复核</option><option value="FAILED">失败</option></select></div>
+<div id="editBg" class="modal hidden">
+    <div class="modal-card">
+        <div class="modal-head"><h2>编辑账目</h2><span class="modal-hint">修改后立即生效</span></div>
+        <div class="modal-body modal-grid">
+            <div class="field"><label for="eDate">日期</label><input id="eDate" type="date" class="input"></div>
+            <div class="field"><label for="eAmt">金额</label><input id="eAmt" type="number" step="0.01" min="0" class="input"></div>
+            <div class="field"><label for="eMerch">商户</label><input id="eMerch" type="text" class="input"></div>
+            <div class="field"><label for="eType">类型</label><select id="eType" onchange="updECat()" class="input"><option value="支出">支出</option><option value="收入">收入</option></select></div>
+            <div class="field"><label for="eCat">分类</label><select id="eCat" class="input"></select></div>
+            <div class="field"><label for="eStat">状态</label><select id="eStat" class="input"><option value="PROCESSED">已处理</option><option value="NEEDS_REVIEW">需复核</option><option value="FAILED">失败</option></select></div>
         </div>
-        <div class="p-6 pt-0 flex justify-end gap-2">
-            <button onclick="closeEd()" class="h-10 px-5 text-xs font-semibold text-clay-500 bg-clay-100 rounded-xl hover:bg-clay-200 transition-all cursor-pointer">取消</button>
-            <button onclick="saveTx()" class="h-10 px-5 text-xs font-bold text-white bg-coral-500 rounded-xl hover:bg-coral-600 transition-all shadow-sm shadow-coral-500/20 cursor-pointer">保存</button>
+        <div class="modal-foot">
+            <button onclick="closeEd()" class="btn btn--ghost">取消</button>
+            <button onclick="saveTx()" class="btn btn--primary">保存</button>
         </div>
     </div>
 </div>
 
 <!-- Detail Modal -->
-<div id="detBg" class="fixed inset-0 bg-clay-900/30 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-auto border border-clay-100">
-        <div class="p-6 border-b border-clay-100"><h2 class="text-base font-extrabold text-clay-900 tracking-tight">AI 识别详情</h2></div>
-        <div class="p-6 space-y-4">
-            <div><h3 class="text-[11px] font-semibold text-clay-400 uppercase tracking-wider mb-2">原始文本</h3><pre id="dRaw" class="max-h-48 overflow-auto bg-clay-900 text-clay-300 rounded-2xl p-4 text-xs leading-relaxed"></pre></div>
-            <div><h3 class="text-[11px] font-semibold text-clay-400 uppercase tracking-wider mb-2">结构化 JSON</h3><pre id="dJson" class="max-h-48 overflow-auto bg-clay-900 text-clay-300 rounded-2xl p-4 text-xs leading-relaxed"></pre></div>
+<div id="detBg" class="modal hidden">
+    <div class="modal-card">
+        <div class="modal-head"><h2>AI 识别详情</h2><span class="modal-hint">原始返回</span></div>
+        <div class="modal-body">
+            <section><p class="det-label">原始文本</p><pre id="dRaw" class="code-block"></pre></section>
+            <section><p class="det-label">结构化 JSON</p><pre id="dJson" class="code-block"></pre></section>
         </div>
-        <div class="p-6 pt-0 flex justify-end"><button onclick="closeDet()" class="h-10 px-5 text-xs font-semibold text-clay-500 bg-clay-100 rounded-xl hover:bg-clay-200 transition-all cursor-pointer">关闭</button></div>
+        <div class="modal-foot"><button onclick="closeDet()" class="btn btn--ghost">关闭</button></div>
     </div>
 </div>
 
 <script>
+    Chart.defaults.font.family = "'Segoe UI', -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
+    Chart.defaults.font.size = 11;
+    Chart.defaults.color = '#77776F';
+    Chart.defaults.borderColor = '#ECEBE5';
+    Chart.defaults.plugins.tooltip.backgroundColor = '#161614';
+    Chart.defaults.plugins.tooltip.titleFont = {size: 11, weight: '600'};
+    Chart.defaults.plugins.tooltip.bodyFont = {size: 11};
+    Chart.defaults.plugins.tooltip.padding = 10;
+    Chart.defaults.plugins.tooltip.cornerRadius = 6;
+    Chart.defaults.plugins.tooltip.boxWidth = 8;
+    Chart.defaults.plugins.tooltip.boxHeight = 8;
+
     lucide.createIcons();
     const TI=document.getElementById('token');TI.value=localStorage.getItem('ab-tk')||'';if(TI.value&&!localStorage.getItem('ab-un')){localStorage.removeItem('ab-tk');TI.value='';}
     document.getElementById('monthF').value=curM();
     const CAT={'支出':['餐饮','交通','购物','住房','医疗','娱乐','生活缴费','转账','其他','未分类'],'收入':['工资','奖金','报销','退款','转账收入','其他收入']};
+    const PAGE_TITLES={dashboard:'总览',monthly:'月度报告',report:'年度报告',account:'账号设置'};
     let editId=null,allTx=[],hlId=null,tknShown=false;
 
-    function go(p){document.querySelectorAll('.page-content').forEach(e=>e.classList.add('hidden'));document.getElementById('page-'+p).classList.remove('hidden');document.querySelectorAll('.nav-item').forEach(e=>{e.classList.remove('nav-on');e.classList.add('text-clay-500');});const a=document.querySelector(`[data-nav="${p}"]`);if(a){a.classList.add('nav-on');a.classList.remove('text-clay-500');}if(window.innerWidth<1024)toggleSB();if(p==='account')loadAcct();if(p==='report')loadReport();if(p==='monthly'){document.getElementById('monthlyMonth').value=curM();loadMonthlyReport();}}
-    function toggleSB(){document.getElementById('sidebar').classList.toggle('-translate-x-full');document.getElementById('sidebarOverlay').classList.toggle('hidden');}
+    function go(p){
+        document.querySelectorAll('.page-content').forEach(e=>e.classList.add('hidden'));
+        document.getElementById('page-'+p).classList.remove('hidden');
+        document.querySelectorAll('.nav-item').forEach(e=>e.classList.remove('nav-on'));
+        const a=document.querySelector(`[data-nav="${p}"]`);if(a)a.classList.add('nav-on');
+        const cr=document.getElementById('crumbTitle');if(cr)cr.textContent=PAGE_TITLES[p]||'';
+        if(window.innerWidth<1024){document.getElementById('sidebar').classList.remove('open');document.getElementById('sidebarOverlay').classList.add('hidden');}
+        if(p==='account')loadAcct();
+        if(p==='report')loadReport();
+        if(p==='monthly'){document.getElementById('monthlyMonth').value=curM();loadMonthlyReport();}
+    }
+    function toggleSB(){
+        const sb=document.getElementById('sidebar'),ov=document.getElementById('sidebarOverlay');
+        const open=!sb.classList.contains('open');
+        sb.classList.toggle('open',open);ov.classList.toggle('hidden',!open);
+    }
     function toggleTkn(){tknShown=!tknShown;document.getElementById('tknDisp').classList.toggle('show',tknShown);document.getElementById('tknLbl').textContent=tknShown?'隐藏':'显示';}
-    async function copyTkn(){const t=localStorage.getItem('ab-tk');if(!t)return;await navigator.clipboard.writeText(t);showDN('已复制 ✓');setTimeout(hideDN,2000);}
+    async function copyTkn(){const t=localStorage.getItem('ab-tk');if(!t)return;await navigator.clipboard.writeText(t);showDN('已复制');setTimeout(hideDN,2000);}
 
-    function showReg(){document.getElementById('authTitle').textContent='创建账号 ✨';document.getElementById('authSub').textContent='注册后开始使用';document.getElementById('loginPanel').classList.add('hidden');document.getElementById('regPanel').classList.remove('hidden');hideN();}
-    function showLogin(){document.getElementById('authTitle').textContent='欢迎回来 👋';document.getElementById('authSub').textContent='登录你的账号开始记账';document.getElementById('regPanel').classList.add('hidden');document.getElementById('loginPanel').classList.remove('hidden');hideN();}
+    function showReg(){document.getElementById('authTitle').textContent='注册账号';document.getElementById('authSub').textContent='填写信息，创建你的账本';document.getElementById('loginPanel').classList.add('hidden');document.getElementById('regPanel').classList.remove('hidden');hideN();}
+    function showLogin(){document.getElementById('authTitle').textContent='登录';document.getElementById('authSub').textContent='使用账号继续';document.getElementById('regPanel').classList.add('hidden');document.getElementById('loginPanel').classList.remove('hidden');hideN();}
     async function regAccount(){await auth('/api/auth/register',{username:document.getElementById('regUser').value,password:document.getElementById('regPass').value,inviteCode:document.getElementById('regCode').value});}
     async function loginAccount(){await auth('/api/auth/login',{username:document.getElementById('loginUsername').value,password:document.getElementById('loginPassword').value});}
-    async function auth(url,p){hideN();try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});if(!r.ok)throw new Error(r.status===400?'用户名至少3位，密码至少6位':r.status===401?'用户名或密码错误':r.status===403?'邀请码错误':r.status===409?'用户名已存在':'操作失败');const d=await r.json();localStorage.setItem('ab-tk',d.token);localStorage.setItem('ab-un',d.username);TI.value=d.token;updUI();hideN();refresh();}catch(e){showN(e.message);}}
+    async function auth(url,p){hideN();try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});if(!r.ok)throw new Error(r.status===400?'用户名至少3位，密码至少6位':r.status===401?'用户名或密码错误':r.status===403?'邀请码错误':r.status===409?'用户名已存在':'操作失败');const d=await r.json();localStorage.setItem('ab-tk',d.token);localStorage.setItem('ab-un',d.username);TI.value=d.token;tknShown=false;document.getElementById('tknDisp').classList.remove('show');document.getElementById('tknLbl').textContent='显示';updUI();hideN();refresh();}catch(e){showN(e.message);}}
     function logout(){localStorage.removeItem('ab-tk');localStorage.removeItem('ab-un');TI.value='';allTx=[];updUI();refresh();}
     function resetS(){localStorage.removeItem('ab-tk');localStorage.removeItem('ab-un');TI.value='';allTx=[];updUI();refresh();}
-    function updUI(){const u=localStorage.getItem('ab-un'),t=localStorage.getItem('ab-tk');const ini=u?u.charAt(0).toUpperCase():'';['hdrUser','sbUser','wName'].forEach(id=>document.getElementById(id).textContent=u||'');document.getElementById('pUser').textContent=u||'-';document.getElementById('pTkn').textContent=t||'-';document.getElementById('tknDisp').textContent=t||'未获取';document.getElementById('pDisplayName').textContent=u||'-';loadProfile();}
-    function refresh(){const a=Boolean(localStorage.getItem('ab-tk')&&localStorage.getItem('ab-un'));document.getElementById('authPage').classList.toggle('hidden',a);document.getElementById('appShell').classList.toggle('hidden',!a);if(a){go('dashboard');loadDash();}}
+    function updUI(){
+        const u=localStorage.getItem('ab-un')||'',t=localStorage.getItem('ab-tk')||'';
+        ['hdrUser','sbUser','pUser'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=u||'-';});
+        document.getElementById('pDisplayName').textContent=u||'-';
+        document.getElementById('pTkn').textContent=t||'-';
+        document.getElementById('tknDisp').textContent=t||'未获取';
+        loadProfile();
+    }
+    function refresh(){const a=Boolean(localStorage.getItem('ab-tk')&&localStorage.getItem('ab-un'));document.getElementById('authPage').classList.toggle('hidden',a);document.getElementById('appShell').classList.toggle('hidden',!a);if(a){updUI();go('dashboard');loadDash();}}
 
     function showN(m){const el=document.getElementById('notice');el.textContent=m;el.classList.remove('hidden');}
-    function hideN(){document.getElementById('notice').textContent='';document.getElementById('notice').classList.add('hidden');}
+    function hideN(){const el=document.getElementById('notice');el.textContent='';el.classList.add('hidden');}
     function showDN(m){const el=document.getElementById('dashNotice');el.textContent=m;el.classList.remove('hidden');}
-    function hideDN(){document.getElementById('dashNotice').textContent='';document.getElementById('dashNotice').classList.add('hidden');}
+    function hideDN(){const el=document.getElementById('dashNotice');el.textContent='';el.classList.add('hidden');}
 
     async function locateTx(){const id=document.getElementById('locId').value.trim(),t=localStorage.getItem('ab-tk');if(!id){showDN('请输入交易 ID');return;}try{const i=await fetchTx(id,t);if(i.transactionDate)document.getElementById('monthF').value=i.transactionDate.slice(0,7);document.getElementById('idF').value=id;hlId=String(id);await loadDash();document.getElementById('txList').scrollIntoView({behavior:'smooth',block:'start'});showDN(`已定位 ID ${id}`);}catch(e){showDN('未找到');}}
     async function migrate(){const t=localStorage.getItem('ab-tk'),lt=document.getElementById('legacyTkn').value;if(!t){showDN('请先登录');return;}try{const r=await fetch('/api/auth/migrate-legacy',{method:'POST',headers:{'Content-Type':'application/json','X-API-Token':t},body:JSON.stringify({legacyToken:lt})});if(!r.ok)throw new Error(r.status===403?'旧 Token 不正确':'迁移失败');const d=await r.json();showDN(`迁移完成：${d.migratedCount} 条`);loadDash();}catch(e){showDN(e.message);}}
@@ -441,7 +751,7 @@
 
     // Report
     let yearlyBarInst=null,yearlyIncCatInst=null,yearlyExpCatInst=null;
-    const rptColors=['#f05540','#d4a055','#5e805e','#6b7280','#8b5cf6','#ec4899','#14b8a6','#f59e0b','#3b82f6','#6366f1'];
+    const rptColors=['#2B54D8','#1B7A4C','#94753E','#161614','#6C8DF2','#5A9C74','#B59358','#8A8A82','#2145B8','#8FC0A2'];
 
     async function loadReport(){
         const t=localStorage.getItem('ab-tk'),h=t?{'X-API-Token':t}:{};
@@ -451,16 +761,15 @@
             if(!r.ok)return;
             const d=await r.json();
 
-            // Summary cards
             document.getElementById('reportSummary').innerHTML=`
-                <div class="bg-sage-50 rounded-2xl border border-sage-100 p-4"><div class="text-[11px] font-bold text-clay-400 uppercase">总收入</div><div class="text-xl font-extrabold text-sage-600 mt-1">+¥${d.totalIncome}</div></div>
-                <div class="bg-coral-50 rounded-2xl border border-coral-100 p-4"><div class="text-[11px] font-bold text-clay-400 uppercase">总支出</div><div class="text-xl font-extrabold text-coral-500 mt-1">-¥${d.totalExpense}</div></div>
-                <div class="bg-sand-50 rounded-2xl border border-sand-200 p-4"><div class="text-[11px] font-bold text-clay-400 uppercase">结余</div><div class="text-xl font-extrabold text-sand-600 mt-1">¥${d.balance}</div></div>
-                <div class="bg-clay-50 rounded-2xl border border-clay-200 p-4"><div class="text-[11px] font-bold text-clay-400 uppercase">笔数</div><div class="text-xl font-extrabold text-clay-800 mt-1">${d.transactionCount}</div></div>
-                <div class="bg-clay-50 rounded-2xl border border-clay-200 p-4"><div class="text-[11px] font-bold text-clay-400 uppercase">月均支出</div><div class="text-xl font-extrabold text-clay-800 mt-1">¥${d.avgMonthlyExpense}</div></div>
-            `;
+                <div class="stats stats--5">
+                    <div class="stat"><div class="stat-label">总收入</div><div class="stat-value stat-value--pos num">+¥${d.totalIncome}</div></div>
+                    <div class="stat"><div class="stat-label">总支出</div><div class="stat-value num">-¥${d.totalExpense}</div></div>
+                    <div class="stat"><div class="stat-label">结余</div><div class="stat-value num">¥${d.balance}</div></div>
+                    <div class="stat"><div class="stat-label">笔数</div><div class="stat-value num">${d.transactionCount}</div></div>
+                    <div class="stat"><div class="stat-label">月均支出</div><div class="stat-value num">¥${d.avgMonthlyExpense}</div></div>
+                </div>`;
 
-            // Monthly bar chart
             const labels=d.months.map(m=>m.month.slice(5));
             const inc=d.months.map(m=>parseFloat(m.income)||0);
             const exp=d.months.map(m=>parseFloat(m.expense)||0);
@@ -468,48 +777,49 @@
             yearlyBarInst=new Chart(document.getElementById('yearlyBarChart'),{
                 type:'bar',
                 data:{labels,datasets:[
-                    {label:'收入',data:inc,backgroundColor:'#5e805e',borderRadius:6,barPercentage:0.6},
-                    {label:'支出',data:exp,backgroundColor:'#f05540',borderRadius:6,barPercentage:0.6}
+                    {label:'收入',data:inc,backgroundColor:'#1B7A4C',borderRadius:3,barPercentage:0.55,categoryPercentage:0.68},
+                    {label:'支出',data:exp,backgroundColor:'#1E1E1B',borderRadius:3,barPercentage:0.55,categoryPercentage:0.68}
                 ]},
                 options:{responsive:true,maintainAspectRatio:false,interaction:{intersect:false,mode:'index'},
-                    plugins:{legend:{display:true,position:'top',labels:{usePointStyle:true,pointStyle:'circle',padding:14,font:{size:11,family:'Plus Jakarta Sans'}}},
-                        tooltip:{backgroundColor:'#4d443e',titleFont:{family:'Plus Jakarta Sans'},bodyFont:{family:'Plus Jakarta Sans'},padding:10,cornerRadius:12,callbacks:{label:ctx=>`${ctx.dataset.label}: ¥${ctx.parsed.y.toFixed(2)}`}}},
-                    scales:{x:{grid:{display:false},ticks:{font:{size:11,family:'Plus Jakarta Sans'},color:'#9a8c78'}}},
-                        y:{grid:{color:'#f0eeea'},ticks:{font:{size:11,family:'Plus Jakarta Sans'},color:'#9a8c78',callback:v=>'¥'+v}}}
+                    plugins:{legend:{position:'top',align:'end',labels:{boxWidth:8,boxHeight:8,padding:14}},
+                        tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ¥${ctx.parsed.y.toFixed(2)}`}}},
+                    scales:{x:{grid:{display:false},border:{display:false}},
+                        y:{grid:{color:'#ECEBE5'},border:{display:false},ticks:{callback:v=>'¥'+v}}}}
             });
 
-            // Category doughnut charts
-            renderCatChart('yearlyIncomeCat',yearlyIncCatInst,d.incomeByCategory,'income');
-            renderCatChart('yearlyExpenseCat',yearlyExpCatInst,d.expenseByCategory,'expense');
-
-            // Category detail lists
-            renderCatDetail('incomeDetail',d.incomeByCategory,d.totalIncome,'sage');
-            renderCatDetail('expenseDetail',d.expenseByCategory,d.totalExpense,'coral');
-
+            renderCatChart('yearlyIncomeCat',d.incomeByCategory,'income');
+            renderCatChart('yearlyExpenseCat',d.expenseByCategory,'expense');
+            renderCatDetail('incomeDetail',d.incomeByCategory,d.totalIncome,'pos');
+            renderCatDetail('expenseDetail',d.expenseByCategory,d.totalExpense,'ink');
         }catch(e){console.error('Report load failed:',e);}
     }
 
-    function renderCatChart(canvasId,instance,categories,type){
-        if(!categories||!categories.length){
-            if(instance)instance.destroy();
-            return null;
-        }
+    function renderCatChart(canvasId,categories,type){
+        const prev=type==='income'?yearlyIncCatInst:yearlyExpCatInst;
+        if(prev)prev.destroy();
+        if(type==='income')yearlyIncCatInst=null;else yearlyExpCatInst=null;
+        if(!categories||!categories.length)return;
+        const colors=type==='income'?['#1B7A4C','#2B54D8','#94753E','#161614','#5A9C74','#6C8DF2','#B59358','#8A8A82','#8FA893','#2449BE']:rptColors;
         const inst=new Chart(document.getElementById(canvasId),{
             type:'doughnut',
-            data:{labels:categories.map(c=>c.category),datasets:[{data:categories.map(c=>parseFloat(c.amount)||0),backgroundColor:rptColors.slice(0,categories.length),borderWidth:0,hoverOffset:6}]},
-            options:{responsive:true,maintainAspectRatio:false,cutout:'65%',
+            data:{labels:categories.map(c=>c.category),datasets:[{data:categories.map(c=>parseFloat(c.amount)||0),backgroundColor:colors.slice(0,categories.length),borderWidth:2,borderColor:'#fff',hoverOffset:5}]},
+            options:{responsive:true,maintainAspectRatio:false,cutout:'64%',
                 plugins:{legend:{display:false},
-                    tooltip:{backgroundColor:'#4d443e',titleFont:{family:'Plus Jakarta Sans'},bodyFont:{family:'Plus Jakarta Sans'},padding:10,cornerRadius:12,callbacks:{label:ctx=>`${ctx.label}: ¥${ctx.parsed.toFixed(2)}`}}}}
+                    tooltip:{callbacks:{label:ctx=>`${ctx.label}: ¥${ctx.parsed.toFixed(2)}`}}}}
         });
         if(type==='income')yearlyIncCatInst=inst;else yearlyExpCatInst=inst;
     }
 
-    function renderCatDetail(containerId,categories,total,colorClass){
+    function renderCatDetail(containerId,categories,total,tone){
         const el=document.getElementById(containerId);
-        if(!categories||!categories.length){el.innerHTML='<p class="text-xs text-clay-400">暂无数据</p>';return;}
+        if(!categories||!categories.length){el.innerHTML='<p class="muted">暂无数据</p>';return;}
         el.innerHTML=categories.map(c=>{
             const pct=parseFloat(total)===0?0:(parseFloat(c.amount)/parseFloat(total)*100);
-            return `<div class="flex items-center gap-3"><div class="flex-1 min-w-0"><div class="flex items-center justify-between mb-1"><span class="text-sm font-semibold text-clay-800">${esc(c.category)}</span><span class="text-sm font-bold text-clay-800">¥${c.amount}</span></div><div class="h-1.5 bg-clay-100 rounded-full overflow-hidden"><div class="h-full bg-${colorClass}-400 rounded-full" style="width:${Math.min(pct,100)}%"></div></div><div class="flex justify-between mt-0.5"><span class="text-[11px] text-clay-400">${c.count} 笔</span><span class="text-[11px] text-clay-400">${pct.toFixed(1)}%</span></div></div></div>`;
+            return `<div class="cat-item">
+                <div class="cat-row"><span class="cat-name">${esc(c.category)}</span><span class="cat-amt num">¥${c.amount}</span></div>
+                <div class="bar"><i class="bar--${tone}" style="width:${Math.min(pct,100)}%"></i></div>
+                <div class="cat-sub"><span>${c.count} 笔</span><span>${pct.toFixed(1)}%</span></div>
+            </div>`;
         }).join('');
     }
 
@@ -524,23 +834,22 @@
             if(!r.ok)return;
             const d=await r.json();
 
-            // Summary
             document.getElementById('monthlySummary').innerHTML=`
-                <div class="bg-sage-50 rounded-2xl border border-sage-100 p-4"><div class="text-[11px] font-bold text-clay-400 uppercase">收入</div><div class="text-xl font-extrabold text-sage-600 mt-1">+¥${d.incomeTotal||0}</div></div>
-                <div class="bg-coral-50 rounded-2xl border border-coral-100 p-4"><div class="text-[11px] font-bold text-clay-400 uppercase">支出</div><div class="text-xl font-extrabold text-coral-500 mt-1">-¥${d.expenseTotal||0}</div></div>
-                <div class="bg-sand-50 rounded-2xl border border-sand-200 p-4"><div class="text-[11px] font-bold text-clay-400 uppercase">结余</div><div class="text-xl font-extrabold text-sand-600 mt-1">¥${d.balance||0}</div></div>
-            `;
+                <div class="stats">
+                    <div class="stat"><div class="stat-label">收入</div><div class="stat-value stat-value--pos num">+¥${d.incomeTotal||0}</div></div>
+                    <div class="stat"><div class="stat-label">支出</div><div class="stat-value num">-¥${d.expenseTotal||0}</div></div>
+                    <div class="stat"><div class="stat-label">结余</div><div class="stat-value num">¥${d.balance||0}</div></div>
+                </div>`;
 
-            // Category doughnut
             const cats=d.expenseCategorySummaries||[];
-            if(monthlyCatInst)monthlyCatInst.destroy();
+            if(monthlyCatInst){monthlyCatInst.destroy();monthlyCatInst=null;}
             if(cats.length){
                 monthlyCatInst=new Chart(document.getElementById('monthlyCatChart'),{
                     type:'doughnut',
-                    data:{labels:cats.map(c=>c.category),datasets:[{data:cats.map(c=>parseFloat(c.amount)||0),backgroundColor:rptColors.slice(0,cats.length),borderWidth:0,hoverOffset:6}]},
-                    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
-                        plugins:{legend:{display:true,position:'bottom',labels:{usePointStyle:true,pointStyle:'circle',padding:10,font:{size:11,family:'Plus Jakarta Sans'},color:'#6d6054'}},
-                            tooltip:{backgroundColor:'#4d443e',titleFont:{family:'Plus Jakarta Sans'},bodyFont:{family:'Plus Jakarta Sans'},padding:10,cornerRadius:12,callbacks:{label:ctx=>`${ctx.label}: ¥${ctx.parsed.toFixed(2)}`}}}}
+                    data:{labels:cats.map(c=>c.category),datasets:[{data:cats.map(c=>parseFloat(c.amount)||0),backgroundColor:rptColors.slice(0,cats.length),borderWidth:2,borderColor:'#fff',hoverOffset:5}]},
+                    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',
+                        plugins:{legend:{position:'bottom',labels:{boxWidth:8,boxHeight:8,padding:12,font:{size:11}}},
+                            tooltip:{callbacks:{label:ctx=>`${ctx.label}: ¥${ctx.parsed.toFixed(2)}`}}}}
                 });
             }
         }catch(e){}
@@ -561,8 +870,12 @@
             const maxTotal=top5.length?top5[0][1].total:1;
             document.getElementById('topMerchants').innerHTML=top5.length?top5.map(([name,data],i)=>{
                 const pct=(data.total/maxTotal*100);
-                return `<div><div class="flex items-center justify-between mb-1"><span class="text-sm font-medium text-clay-800"><span class="text-xs text-clay-400 mr-1.5">#${i+1}</span>${esc(name)}</span><span class="text-sm font-bold text-clay-800">¥${data.total.toFixed(2)}</span></div><div class="h-2 bg-clay-100 rounded-full overflow-hidden"><div class="h-full bg-coral-400 rounded-full" style="width:${pct}%"></div></div><div class="text-[11px] text-clay-400 mt-0.5">${data.count} 笔</div></div>`;
-            }).join(''):'<p class="text-xs text-clay-400">本月无支出记录</p>';
+                return `<div class="rank">
+                    <div class="rank-row"><span class="rank-idx mono">${String(i+1).padStart(2,'0')}</span><span class="rank-name">${esc(name)}</span><span class="rank-amt num">¥${data.total.toFixed(2)}</span></div>
+                    <div class="rank-bar"><i style="width:${pct}%"></i></div>
+                    <div class="rank-sub">${data.count} 笔</div>
+                </div>`;
+            }).join(''):'<p class="muted">本月无支出记录</p>';
         }catch(e){}
     }
 
@@ -571,23 +884,23 @@
         const month=document.getElementById('monthlyMonth').value||curM();
         const btn=document.getElementById('aiAnalyzeBtn');
         const content=document.getElementById('aiAnalysisContent');
-        btn.disabled=true;btn.innerHTML='<div class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> 分析中...';
-        content.innerHTML='<div class="text-center py-6 text-clay-400"><div class="w-6 h-6 border-2 border-clay-200 border-t-coral-500 rounded-full animate-spin mx-auto mb-2"></div><p class="text-sm">AI 正在分析你的消费数据...</p></div>';
+        btn.disabled=true;btn.innerHTML='<span class="spinner spinner--sm spinner--light"></span> 分析中';
+        content.innerHTML='<div class="ai-loading"><span class="spinner spinner--sm"></span><span>正在分析当月消费数据…</span></div>';
         try{
             const r=await fetch(`/api/transactions/ai-analysis?month=${month}`,{headers:{'X-API-Token':t}});
             if(!r.ok)throw new Error('分析失败');
             const d=await r.json();
-            // Simple markdown rendering
             let html=d.analysis||'分析结果为空';
-            html=html.replace(/\*\*(.*?)\*\*/g,'<strong class="text-clay-800">$1</strong>');
-            html=html.replace(/^- (.*)/gm,'<div class="flex gap-2 py-0.5"><span class="text-coral-400 mt-0.5">•</span><span>$1</span></div>');
-            html=html.replace(/\n\n/g,'<div class="h-2"></div>');
+            html=html.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+            html=html.replace(/^#{1,4}\s*(.+)$/gm,'<div class="ai-h">$1</div>');
+            html=html.replace(/^- (.*)$/gm,'<div class="ai-li">$1</div>');
+            html=html.replace(/\n\n+/g,'<div class="ai-gap"></div>');
             html=html.replace(/\n/g,'');
-            content.innerHTML=`<div class="text-sm text-clay-600 leading-relaxed">${html}</div>`;
+            content.innerHTML=`<div class="ai-body">${html}</div>`;
         }catch(e){
-            content.innerHTML='<p class="text-sm text-coral-500">分析失败，请稍后重试</p>';
+            content.innerHTML='<p class="muted">分析失败，请稍后重试。</p>';
         }
-        btn.disabled=false;btn.innerHTML='<i data-lucide="sparkles" class="w-3.5 h-3.5" stroke-width="1.5"></i> 生成分析';
+        btn.disabled=false;btn.innerHTML='<i data-lucide="sparkles"></i> 生成分析';
         lucide.createIcons();
     }
 
@@ -607,10 +920,9 @@
     function selM(){return document.getElementById('monthF').value||curM();}
 
     // Charts
-    let trendChartInstance = null;
-    let catChartInstance = null;
-    const chartColors = { income:'#5e805e', expense:'#f05540', incomeLight:'#5e805e33', expenseLight:'#f0554033',
-        cats:['#f05540','#d4a055','#5e805e','#6b7280','#8b5cf6','#ec4899','#14b8a6','#f59e0b','#3b82f6','#6366f1'] };
+    let trendChartInstance=null;
+    let catChartInstance=null;
+    const chartColors={income:'#1B7A4C',expense:'#1E1E1B',incomeFill:'rgba(27,122,76,.08)',expenseFill:'rgba(30,30,27,.05)',cats:rptColors};
 
     async function loadCharts(){
         const t=localStorage.getItem('ab-tk'),h=t?{'X-API-Token':t}:{};
@@ -625,14 +937,14 @@
             trendChartInstance=new Chart(document.getElementById('trendChart'),{
                 type:'line',
                 data:{labels,datasets:[
-                    {label:'收入',data:income,borderColor:chartColors.income,backgroundColor:chartColors.incomeLight,fill:true,tension:0.35,pointRadius:4,pointHoverRadius:6,borderWidth:2},
-                    {label:'支出',data:expense,borderColor:chartColors.expense,backgroundColor:chartColors.expenseLight,fill:true,tension:0.35,pointRadius:4,pointHoverRadius:6,borderWidth:2}
+                    {label:'收入',data:income,borderColor:chartColors.income,backgroundColor:chartColors.incomeFill,fill:true,tension:0.3,pointRadius:3,pointHoverRadius:5,borderWidth:2},
+                    {label:'支出',data:expense,borderColor:chartColors.expense,backgroundColor:chartColors.expenseFill,fill:true,tension:0.3,pointRadius:3,pointHoverRadius:5,borderWidth:2}
                 ]},
                 options:{responsive:true,maintainAspectRatio:false,interaction:{intersect:false,mode:'index'},
-                    plugins:{legend:{display:true,position:'top',labels:{usePointStyle:true,pointStyle:'circle',padding:16,font:{size:11,family:'Plus Jakarta Sans'}}},
-                        tooltip:{backgroundColor:'#4d443e',titleFont:{family:'Plus Jakarta Sans'},bodyFont:{family:'Plus Jakarta Sans'},padding:10,cornerRadius:12,callbacks:{label:ctx=>`${ctx.dataset.label}: ¥${ctx.parsed.y.toFixed(2)}`}}},
-                    scales:{x:{grid:{display:false},ticks:{font:{size:11,family:'Plus Jakarta Sans'},color:'#9a8c78'}}},
-                        y:{grid:{color:'#f0eeea'},ticks:{font:{size:11,family:'Plus Jakarta Sans'},color:'#9a8c78',callback:v=>'¥'+v}}}
+                    plugins:{legend:{position:'top',align:'end',labels:{boxWidth:8,boxHeight:8,padding:14}},
+                        tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ¥${ctx.parsed.y.toFixed(2)}`}}},
+                    scales:{x:{grid:{display:false},border:{display:false}},
+                        y:{grid:{color:'#ECEBE5'},border:{display:false},ticks:{callback:v=>'¥'+v}}}}
             });
         }catch(e){}
         // Category doughnut from current summary
@@ -641,23 +953,82 @@
             if(!r2.ok)return;
             const d2=await r2.json();
             const cats=(d2.expenseCategorySummaries||[]);
+            if(catChartInstance){catChartInstance.destroy();catChartInstance=null;}
             if(!cats.length)return;
-            if(catChartInstance)catChartInstance.destroy();
             catChartInstance=new Chart(document.getElementById('catChart'),{
                 type:'doughnut',
-                data:{labels:cats.map(c=>c.category),datasets:[{data:cats.map(c=>parseFloat(c.amount)||0),backgroundColor:chartColors.cats.slice(0,cats.length),borderWidth:0,hoverOffset:6}]},
-                options:{responsive:true,maintainAspectRatio:false,cutout:'65%',
-                    plugins:{legend:{display:true,position:'bottom',labels:{usePointStyle:true,pointStyle:'circle',padding:10,font:{size:11,family:'Plus Jakarta Sans'},color:'#6d6054'}},
-                        tooltip:{backgroundColor:'#4d443e',titleFont:{family:'Plus Jakarta Sans'},bodyFont:{family:'Plus Jakarta Sans'},padding:10,cornerRadius:12,callbacks:{label:ctx=>`${ctx.label}: ¥${ctx.parsed.toFixed(2)}`}}}}
+                data:{labels:cats.map(c=>c.category),datasets:[{data:cats.map(c=>parseFloat(c.amount)||0),backgroundColor:chartColors.cats.slice(0,cats.length),borderWidth:2,borderColor:'#fff',hoverOffset:5}]},
+                options:{responsive:true,maintainAspectRatio:false,cutout:'62%',
+                    plugins:{legend:{position:'bottom',labels:{boxWidth:8,boxHeight:8,padding:12,font:{size:11}}},
+                        tooltip:{callbacks:{label:ctx=>`${ctx.label}: ¥${ctx.parsed.toFixed(2)}`}}}}
             });
         }catch(e){}
     }
 
-    async function loadSum(){const h={};const t=localStorage.getItem('ab-tk');if(t)h['X-API-Token']=t;const c=document.getElementById('summary');document.getElementById('monthLbl').textContent=selM();try{const r=await fetch(`/api/transactions/summary?month=${selM()}`,{headers:h});if(r.status===401){resetS();throw new Error('登录已失效');}if(!r.ok)throw new Error('加载失败');const d=await r.json();const ec=(d.expenseCategorySummaries||[]).map(i=>`<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold bg-coral-50 text-coral-600 border border-coral-100">支出 · ${esc(i.category)} ¥${i.amount}</span>`).join('');const ic=(d.incomeCategorySummaries||[]).map(i=>`<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold bg-sage-50 text-sage-700 border border-sage-200">收入 · ${esc(i.category)} ¥${i.amount}</span>`).join('');c.innerHTML=`<div class="grid grid-cols-3 gap-3 mb-4"><div class="bg-sage-50 rounded-2xl border border-sage-100 p-4"><div class="text-[11px] font-bold text-clay-400 uppercase tracking-wider">收入</div><div class="text-2xl font-extrabold text-sage-600 mt-2 tracking-tight">+¥${d.incomeTotal||0}</div></div><div class="bg-coral-50 rounded-2xl border border-coral-100 p-4"><div class="text-[11px] font-bold text-clay-400 uppercase tracking-wider">支出</div><div class="text-2xl font-extrabold text-coral-500 mt-2 tracking-tight">-¥${d.expenseTotal||0}</div></div><div class="bg-sand-50 rounded-2xl border border-sand-200 p-4"><div class="text-[11px] font-bold text-clay-400 uppercase tracking-wider">结余</div><div class="text-2xl font-extrabold text-sand-600 mt-2 tracking-tight">¥${d.balance||0}</div></div></div><div class="flex flex-wrap gap-1.5">${ic}${ec||'<span class="text-xs text-clay-400">暂无</span>'}</div>`;}catch(e){c.innerHTML='<p class="text-sm text-clay-400 text-center py-6">加载失败</p>';showDN(e.message);}}
+    async function loadSum(){
+        const h={};const t=localStorage.getItem('ab-tk');if(t)h['X-API-Token']=t;
+        const c=document.getElementById('summary');document.getElementById('monthLbl').textContent=selM();
+        try{
+            const r=await fetch(`/api/transactions/summary?month=${selM()}`,{headers:h});
+            if(r.status===401){resetS();throw new Error('登录已失效');}
+            if(!r.ok)throw new Error('加载失败');
+            const d=await r.json();
+            const ec=(d.expenseCategorySummaries||[]).map(i=>`<span class="chip"><i class="dot"></i><span>${esc(i.category)}</span><b class="num">¥${i.amount}</b></span>`).join('');
+            const ic=(d.incomeCategorySummaries||[]).map(i=>`<span class="chip chip--in"><i class="dot"></i><span>${esc(i.category)}</span><b class="num">¥${i.amount}</b></span>`).join('');
+            c.innerHTML=`<div class="stats">
+                    <div class="stat"><div class="stat-label">收入</div><div class="stat-value stat-value--pos num">+¥${d.incomeTotal||0}</div></div>
+                    <div class="stat"><div class="stat-label">支出</div><div class="stat-value num">-¥${d.expenseTotal||0}</div></div>
+                    <div class="stat"><div class="stat-label">结余</div><div class="stat-value num">¥${d.balance||0}</div></div>
+                </div>
+                <div class="chips">${(ic||ec)?ic+ec:'<span class="chips-empty">暂无分类数据</span>'}</div>`;
+        }catch(e){
+            c.innerHTML='<p class="muted">加载失败</p>';
+            showDN(e.message);
+        }
+    }
 
-    async function loadTx(){const h={};const t=localStorage.getItem('ab-tk');if(t)h['X-API-Token']=t;try{const r=await fetch(`/api/transactions?month=${selM()}&page=0&size=100`,{headers:h});if(r.status===401){resetS();throw new Error('登录已失效');}if(!r.ok)throw new Error('加载失败');const d=await r.json();allTx=d.content||[];renderTx();}catch(e){document.getElementById('txList').innerHTML='<p class="text-sm text-clay-400 text-center py-6">加载失败</p>';}}
+    async function loadTx(){
+        const h={};const t=localStorage.getItem('ab-tk');if(t)h['X-API-Token']=t;
+        try{
+            const r=await fetch(`/api/transactions?month=${selM()}&page=0&size=100`,{headers:h});
+            if(r.status===401){resetS();throw new Error('登录已失效');}
+            if(!r.ok)throw new Error('加载失败');
+            const d=await r.json();allTx=d.content||[];renderTx();
+        }catch(e){document.getElementById('txList').innerHTML='<div class="empty">加载失败</div>';}
+    }
 
-    function renderTx(){const c=document.getElementById('txList'),ro=document.getElementById('revOnly').checked,mq=document.getElementById('merchF').value.trim().toLowerCase(),iq=document.getElementById('idF').value.trim(),tp=document.getElementById('typeF').value,ct=document.getElementById('catF').value;const rows=allTx.filter(i=>{if(ro&&i.status!=='NEEDS_REVIEW')return false;if(tp&&i.type!==tp)return false;if(ct&&i.category!==ct)return false;if(iq&&String(i.id)!==iq)return false;if(mq&&!String(i.merchant||'').toLowerCase().includes(mq))return false;return true;});if(!rows.length){c.innerHTML=ro?'<div class="border-2 border-dashed border-clay-200 rounded-2xl p-8 text-center"><p class="text-sm text-clay-400">暂无需复核账目</p></div>':'<div class="border-2 border-dashed border-clay-200 rounded-2xl p-8 text-center"><p class="text-sm text-clay-400">当前月份暂无账目</p></div>';return;}c.innerHTML=`<div class="space-y-2.5">${rows.map(i=>{const tp=i.type||'支出',inc=tp==='收入',ac=inc?'text-sage-600':'text-coral-500',ap=inc?'+':'-',hl=String(i.id)===hlId,sb=i.status==='NEEDS_REVIEW'?'<span class="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-0.5">需复核</span>':i.status==='PROCESSED'?'<span class="text-[10px] font-bold text-sage-700 bg-sage-50 border border-sage-200 rounded-lg px-2 py-0.5">已处理</span>':`<span class="text-[10px] font-medium text-clay-500 bg-clay-100 rounded-lg px-2 py-0.5">${i.status}</span>`;return `<div class="bg-white rounded-2xl border ${hl?'border-amber-300':'border-clay-100'} p-4 group hover:border-clay-200 hover:shadow-sm transition-all"><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div class="min-w-0"><div class="font-bold text-sm text-clay-800 truncate">${esc(i.merchant)}</div><div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5"><span class="text-[11px] text-clay-400">ID ${i.id}</span><span class="text-[11px] text-clay-400">${i.transactionDate||''}</span><span class="text-[11px] text-clay-400">${tp}</span><span class="text-[11px] text-clay-400">${esc(i.category)}</span>${sb}</div></div><div class="flex items-center gap-3"><div class="text-lg font-extrabold ${ac} whitespace-nowrap">${ap}¥${i.amount}</div><div class="flex flex-wrap gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity"><select class="h-7 px-1.5 text-[11px] bg-clay-50 border border-clay-200 rounded-lg text-clay-600 outline-none" onchange="quickCat(${i.id},this.value)">${catO(tp,i.category)}</select><button onclick="editTx(${i.id})" class="h-7 px-2 text-[11px] font-medium text-clay-500 bg-clay-100 rounded-lg hover:bg-clay-200 cursor-pointer">编辑</button><button onclick="showDet(${i.id})" class="h-7 px-2 text-[11px] font-medium text-clay-500 bg-clay-100 rounded-lg hover:bg-clay-200 cursor-pointer">详情</button>${i.status==='NEEDS_REVIEW'?`<button onclick="markDone(${i.id})" class="h-7 px-2 text-[11px] font-bold text-white bg-coral-500 rounded-lg hover:bg-coral-600 cursor-pointer">已处理</button>`:''}<button onclick="delTx(${i.id})" class="h-7 px-2 text-[11px] font-medium text-coral-500 bg-coral-50 rounded-lg hover:bg-coral-100 cursor-pointer">删除</button></div></div></div></div>`;}).join('')}</div>`;}
+    function renderTx(){
+        const c=document.getElementById('txList'),ro=document.getElementById('revOnly').checked,mq=document.getElementById('merchF').value.trim().toLowerCase(),iq=document.getElementById('idF').value.trim(),tp=document.getElementById('typeF').value,ct=document.getElementById('catF').value;
+        const rows=allTx.filter(i=>{
+            if(ro&&i.status!=='NEEDS_REVIEW')return false;
+            if(tp&&i.type!==tp)return false;
+            if(ct&&i.category!==ct)return false;
+            if(iq&&String(i.id)!==iq)return false;
+            if(mq&&!String(i.merchant||'').toLowerCase().includes(mq))return false;
+            return true;
+        });
+        if(!rows.length){c.innerHTML=ro?'<div class="empty">暂无需复核账目</div>':'<div class="empty">当前月份暂无账目</div>';return;}
+        c.innerHTML=`<div class="tx-list">${rows.map(i=>{
+            const tp=i.type||'支出',inc=tp==='收入',hl=String(i.id)===hlId;
+            const sb=i.status==='NEEDS_REVIEW'?'<span class="badge badge--review">需复核</span>':i.status==='PROCESSED'?'<span class="badge badge--ok">已处理</span>':`<span class="badge">${esc(i.status)}</span>`;
+            return `<div class="tx${hl?' tx--hl':''}">
+                <div class="tx-main">
+                    <div class="tx-merchant">${esc(i.merchant)}</div>
+                    <div class="tx-meta"><span class="mono">#${i.id}</span><span>${i.transactionDate||''}</span><span>${tp}</span><span>${esc(i.category)}</span>${sb}</div>
+                </div>
+                <div class="tx-side">
+                    <div class="tx-amount num${inc?' pos':''}">${inc?'+':'-'}¥${i.amount}</div>
+                    <div class="tx-actions">
+                        <select class="mini-select" onchange="quickCat(${i.id},this.value)">${catO(tp,i.category)}</select>
+                        <button onclick="editTx(${i.id})" class="mini-btn">编辑</button>
+                        <button onclick="showDet(${i.id})" class="mini-btn">详情</button>
+                        ${i.status==='NEEDS_REVIEW'?`<button onclick="markDone(${i.id})" class="mini-btn mini-btn--primary">已处理</button>`:''}
+                        <button onclick="delTx(${i.id})" class="mini-btn mini-btn--danger">删除</button>
+                    </div>
+                </div>
+            </div>`;
+        }).join('')}</div>`;
+    }
 
     async function markDone(id){try{const t=localStorage.getItem('ab-tk'),i=await fetchTx(id,t);await fetch(`/api/transactions/${id}`,{method:'PATCH',headers:{'Content-Type':'application/json',...(t?{'X-API-Token':t}:{})},body:JSON.stringify({transactionDate:i.transactionDate,amount:i.amount,merchant:i.merchant,type:i.type||'支出',category:i.category,status:'PROCESSED'})});loadDash();}catch(e){showDN('操作失败');}}
     async function quickCat(id,cat){try{const t=localStorage.getItem('ab-tk'),i=await fetchTx(id,t);await fetch(`/api/transactions/${id}`,{method:'PATCH',headers:{'Content-Type':'application/json',...(t?{'X-API-Token':t}:{})},body:JSON.stringify({transactionDate:i.transactionDate,amount:i.amount,merchant:i.merchant,type:i.type||'支出',category:cat,status:i.status})});hideDN();loadDash();}catch(e){showDN('保存失败');}}
@@ -680,15 +1051,15 @@
             document.getElementById('pKey').textContent=d.ownerKey||'-';
             document.getElementById('pTkn').textContent=d.apiToken||'-';
             document.getElementById('pDisplayName').textContent=d.username||'-';
-            ['hdrUser','sbUser','wName'].forEach(id=>document.getElementById(id).textContent=d.username||'');
+            ['hdrUser','sbUser'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=d.username||'';});
             if(d.createdAt)document.getElementById('pDate').textContent=new Date(d.createdAt).toLocaleDateString('zh-CN');
             setAvatar(d.avatarData,d.username);
         }catch(e){}
     }
     function setAvatar(data,username){
         const ini=username?username.charAt(0).toUpperCase():'';
-        const html=data?`<img src="${data}" class="w-full h-full object-cover">`:`<span>${ini}</span>`;
-        ['hdrAva','sbAva','pAva'].forEach(id=>{document.getElementById(id).innerHTML=html;});
+        const html=data?`<img src="${data}" alt="">`:`<span>${esc(ini)}</span>`;
+        ['hdrAva','sbAva','pAva'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=html;});
     }
     async function uploadAvatar(input){
         const file=input.files[0];if(!file)return;
@@ -701,7 +1072,7 @@
                 const r=await fetch('/api/auth/avatar',{method:'POST',headers:{'Content-Type':'application/json','X-API-Token':t},body:JSON.stringify({avatarData:base64})});
                 if(!r.ok)throw new Error('上传失败');
                 setAvatar(base64,localStorage.getItem('ab-un'));
-                showANotice('头像已更新 ✓');
+                showANotice('头像已更新');
                 setTimeout(()=>{document.getElementById('avatarNotice').classList.add('hidden');},2000);
             }catch(err){showANotice('上传失败');}
         };
@@ -709,7 +1080,7 @@
         input.value='';
     }
     function showANotice(m){const el=document.getElementById('avatarNotice');el.textContent=m;el.classList.remove('hidden');}
-    async function chgPw(){const cp=document.getElementById('curPw').value,np=document.getElementById('newPw').value,cf=document.getElementById('cfmPw').value,n=document.getElementById('pwN'),s=document.getElementById('pwS');n.classList.add('hidden');s.classList.add('hidden');if(!cp||!np){n.textContent='请填写密码';n.classList.remove('hidden');return;}if(np.length<6){n.textContent='至少6位';n.classList.remove('hidden');return;}if(np!==cf){n.textContent='两次不一致';n.classList.remove('hidden');return;}const t=localStorage.getItem('ab-tk');try{const r=await fetch('/api/auth/change-password',{method:'POST',headers:{'Content-Type':'application/json','X-API-Token':t},body:JSON.stringify({currentPassword:cp,newPassword:np})});if(r.status===401){n.textContent='当前密码错误';n.classList.remove('hidden');return;}if(!r.ok){n.textContent='修改失败';n.classList.remove('hidden');return;}s.textContent='修改成功 ✓';s.classList.remove('hidden');document.getElementById('curPw').value='';document.getElementById('newPw').value='';document.getElementById('cfmPw').value='';}catch(e){n.textContent='网络错误';n.classList.remove('hidden');}}
+    async function chgPw(){const cp=document.getElementById('curPw').value,np=document.getElementById('newPw').value,cf=document.getElementById('cfmPw').value,n=document.getElementById('pwN'),s=document.getElementById('pwS');n.classList.add('hidden');s.classList.add('hidden');if(!cp||!np){n.textContent='请填写密码';n.classList.remove('hidden');return;}if(np.length<6){n.textContent='至少 6 位';n.classList.remove('hidden');return;}if(np!==cf){n.textContent='两次不一致';n.classList.remove('hidden');return;}const t=localStorage.getItem('ab-tk');try{const r=await fetch('/api/auth/change-password',{method:'POST',headers:{'Content-Type':'application/json','X-API-Token':t},body:JSON.stringify({currentPassword:cp,newPassword:np})});if(r.status===401){n.textContent='当前密码错误';n.classList.remove('hidden');return;}if(!r.ok){n.textContent='修改失败';n.classList.remove('hidden');return;}s.textContent='修改成功';s.classList.remove('hidden');document.getElementById('curPw').value='';document.getElementById('newPw').value='';document.getElementById('cfmPw').value='';}catch(e){n.textContent='网络错误';n.classList.remove('hidden');}}
 
     function esc(v){return String(v||'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));}
     function e2n(v){return v===''?null:v;}
