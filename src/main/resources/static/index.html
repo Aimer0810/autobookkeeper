@@ -39,12 +39,18 @@
             --r-md:8px;
             --r-lg:12px;
             --shadow-modal:0 24px 64px -24px rgba(15,15,12,.45);
+            --ease-out:cubic-bezier(.2,.7,.2,1);
+            --ease-spring:cubic-bezier(.2,.9,.25,1.05);
+            --dur-1:120ms;
+            --dur-2:180ms;
         }
         html{-webkit-text-size-adjust:100%}
         body{margin:0;font-family:var(--sans);font-size:14px;line-height:1.5;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
         h1,h2,h3,p{margin:0}
         button,input,select{font-family:inherit}
+        button{-webkit-tap-highlight-color:transparent}
         a{color:inherit}
+        :where(button,a,select,input,summary,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
         code{font-family:var(--mono)}
         .hidden{display:none!important}
         .mono{font-family:var(--mono)}
@@ -69,8 +75,8 @@
 
         /* auth */
         .auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);background:var(--surface)}
-        .auth-art{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:38px 56px 30px;color:#EDECE4;background-color:#14140F;background-image:repeating-linear-gradient(to bottom,transparent 0 47px,rgba(255,255,255,.045) 47px 48px)}
-        .auth-art::before{content:"";position:absolute;top:0;bottom:0;left:56px;width:1px;background:rgba(196,86,58,.45);pointer-events:none}
+        .auth-art{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:38px 56px 30px 78px;color:#EDECE4;background-color:#14140F;background-image:repeating-linear-gradient(to bottom,transparent 0 47px,rgba(255,255,255,.045) 47px 48px)}
+        .auth-art::before{content:"";position:absolute;top:0;bottom:0;left:54px;width:1px;background:rgba(196,86,58,.45);pointer-events:none}
         .auth-art>*{position:relative;z-index:1}
         .auth-hero{padding:44px 0 36px;max-width:470px}
         .eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;color:#8E8D82;text-transform:uppercase}
@@ -86,7 +92,7 @@
         .auth-panel{display:flex;align-items:center;justify-content:center;padding:48px 40px;background:var(--surface)}
         .auth-card{width:100%;max-width:352px}
         .auth-mobile-brand{display:none;margin-bottom:34px}
-        .auth-card h2{font-size:23px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+        .auth-card h2{font-size:24px;font-weight:700;letter-spacing:-.025em;color:var(--ink)}
         .auth-sub{font-size:13px;color:var(--muted);margin-top:5px}
         #loginPanel,#regPanel{margin-top:26px}
         .auth-switch{margin-top:18px;text-align:center;font-size:12.5px;color:var(--muted)}
@@ -97,26 +103,28 @@
         .form-stack--narrow{max-width:340px}
         .field label,.flabel{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:6px}
         .flabel{font-size:11px;letter-spacing:.04em;color:var(--muted);margin-bottom:5px}
-        .input{width:100%;height:40px;padding:0 12px;border:1px solid var(--line-2);border-radius:var(--r-md);background:#fff;font-size:13.5px;color:var(--ink);transition:border-color .15s,box-shadow .15s;outline:none}
+        .input{width:100%;height:40px;padding:0 12px;border:1px solid var(--line-2);border-radius:var(--r-md);background:#fff;font-size:13.5px;color:var(--ink);transition:border-color var(--dur-1),box-shadow var(--dur-1);outline:none}
         .input::placeholder{color:var(--faint)}
         .input:hover{border-color:#BFBEB4}
         .input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(43,84,216,.12)}
+        .input:focus-visible{outline:none}
         select.input{appearance:none;-webkit-appearance:none;padding-right:30px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2377776F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
         .input--auto{width:auto;min-width:132px}
 
         /* buttons */
-        .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border:1px solid transparent;border-radius:var(--r-md);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s;user-select:none}
+        .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border:1px solid transparent;border-radius:var(--r-md);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background var(--dur-1),border-color var(--dur-1),color var(--dur-1),box-shadow var(--dur-1),transform 80ms ease-out;user-select:none}
+        .btn:active:not(:disabled){transform:translateY(1px)}
         .btn:disabled{opacity:.65;cursor:default}
         .btn--sm{height:30px;padding:0 10px;font-size:12px;border-radius:var(--r-sm)}
         .btn--full{width:100%;height:40px}
         .btn--block{width:100%}
         .btn--primary{background:var(--accent);color:#fff}
-        .btn--primary:hover{background:var(--accent-dark)}
+        .btn--primary:hover{background:var(--accent-dark);box-shadow:0 1px 2px rgba(33,69,184,.28)}
         .btn--ghost{background:#fff;border-color:var(--line-2);color:var(--ink-2)}
         .btn--ghost:hover{background:var(--surface-2);border-color:#BFBEB4}
         .btn--dark{background:var(--ink);color:#fff}
         .btn--dark:hover{background:#2C2C27}
-        .link{color:var(--accent);font-weight:600;cursor:pointer}
+        .link{color:var(--accent);font-weight:600;cursor:pointer;background:none;border:0;padding:0;font-size:inherit}
         .link:hover{text-decoration:underline}
 
         /* notices */
@@ -131,9 +139,10 @@
         .sb-brand-name{font-size:13px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
         .sb-brand-sub{font-size:10.5px;color:var(--faint);margin-top:1px}
         .sb-nav{flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:2px;overflow:auto}
-        .nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r-md);font-size:13px;font-weight:500;color:var(--ink-2);cursor:pointer;text-decoration:none;transition:background .15s,color .15s;user-select:none}
+        .nav-item{position:relative;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r-md);font-size:13px;font-weight:500;color:var(--ink-2);cursor:pointer;text-decoration:none;transition:background var(--dur-1),color var(--dur-1);user-select:none}
         .nav-item:hover{background:#F2F2EE;color:var(--ink)}
-        .nav-on{background:var(--accent-soft);color:var(--accent);font-weight:600;box-shadow:inset 0 0 0 1px var(--accent-line)}
+        .nav-on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+        .nav-on::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:2px;border-radius:2px;background:var(--accent)}
         .nav-on:hover{background:var(--accent-soft);color:var(--accent)}
         .sb-foot{padding:12px 12px 14px;border-top:1px solid var(--line);flex:none}
         .sb-user{display:flex;align-items:center;gap:9px;padding:0 4px 10px}
@@ -154,14 +163,13 @@
         .topbar-user{display:flex;align-items:center;gap:9px}
         .topbar-user .name{font-size:12.5px;font-weight:600;color:var(--ink)}
         .topbar-user .avatar{width:26px;height:26px;font-size:10.5px}
-        .content{width:100%;max-width:1160px;margin:0 auto;padding:26px 28px 72px}
-        .page-content{display:flex;flex-direction:column;gap:18px;animation:fadeUp .2s ease-out}
-        @keyframes fadeUp{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+        .content{width:100%;max-width:1120px;margin:0 auto;padding:28px 28px 80px}
+        .page-content{display:flex;flex-direction:column;gap:20px}
 
         /* page head */
         .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-top:4px}
-        .page-head h1{font-size:22px;font-weight:700;letter-spacing:-.025em;color:var(--ink);line-height:1.2}
-        .page-head p{font-size:12.5px;color:var(--muted);margin-top:5px}
+        .page-head h1{font-size:25px;font-weight:700;letter-spacing:-.03em;color:var(--ink);line-height:1.15}
+        .page-head p{font-size:13px;color:var(--muted);margin-top:6px}
 
         /* cards */
         .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
@@ -180,10 +188,10 @@
         .stat{padding:13px 16px;min-width:0}
         .stat + .stat{border-left:1px solid var(--line)}
         .stat-label{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--muted)}
-        .stat-value{font-size:23px;font-weight:700;letter-spacing:-.025em;line-height:1.2;margin-top:5px;color:var(--ink);white-space:nowrap}
+        .stat-value{font-size:25px;font-weight:700;letter-spacing:-.03em;line-height:1.15;margin-top:6px;color:var(--ink);white-space:nowrap}
         .stat-value--pos{color:var(--green)}
         .stats--5 .stat{padding:12px 14px}
-        .stats--5 .stat-value{font-size:19px}
+        .stats--5 .stat-value{font-size:20px}
 
         /* chips */
         .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
@@ -202,15 +210,25 @@
 
         /* loading / empty */
         .loading{display:flex;align-items:center;justify-content:center;gap:8px;padding:34px 0;color:var(--muted);font-size:12.5px}
-        .empty{border:1px dashed var(--line-2);border-radius:10px;padding:30px 16px;text-align:center;font-size:12.5px;color:var(--muted);background:var(--surface-2)}
+        .empty{display:flex;flex-direction:column;align-items:center;gap:3px;border:1px dashed var(--line-2);border-radius:10px;padding:30px 16px;text-align:center;font-size:12.5px;color:var(--muted);background:var(--surface-2)}
+        .empty .lucide{width:20px;height:20px;color:var(--faint);margin-bottom:5px;stroke-width:1.5}
+        .empty b{font-size:13px;font-weight:600;color:var(--ink-2)}
+        .empty span{font-size:12px;color:var(--muted)}
         .spinner{display:inline-block;width:16px;height:16px;flex:none;border-radius:50%;border:2px solid #E0DFD8;border-top-color:var(--accent);animation:spin .7s linear infinite}
         .spinner--sm{width:12px;height:12px}
         .spinner--light{border-color:rgba(255,255,255,.35);border-top-color:#fff}
         @keyframes spin{to{transform:rotate(360deg)}}
+        .sk{display:block;background:#ECEBE5;animation:skPulse 1.3s ease-in-out infinite}
+        .sk-line{height:10px;border-radius:4px}
+        .sk-val{height:22px;width:88px;border-radius:6px;margin-top:9px;flex:none}
+        .sk-tx{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 8px}
+        .sk-tx + .sk-tx{border-top:1px solid var(--line)}
+        .sk-row{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+        .sk-tx .sk-val{width:72px;height:15px;margin-top:0;border-radius:5px}
 
         /* transactions */
         .tx-list{display:flex;flex-direction:column;margin:0 -8px}
-        .tx{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 8px;border-radius:var(--r-md);position:relative}
+        .tx{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 8px;border-radius:var(--r-md);position:relative;transition:background var(--dur-1)}
         .tx + .tx::before{content:"";position:absolute;left:8px;right:8px;top:0;height:1px;background:var(--line)}
         .tx:hover{background:var(--surface-2)}
         .tx--hl{background:#FBF6EA;box-shadow:inset 2px 0 0 #B8892F}
@@ -223,8 +241,9 @@
         .tx-amount.pos{color:var(--green)}
         .tx-actions{display:flex;align-items:center;gap:4px;justify-content:flex-end}
         @media (hover:hover){.tx-actions{opacity:0;transition:opacity .12s}.tx:hover .tx-actions,.tx:focus-within .tx-actions{opacity:1}}
-        .mini-btn{height:26px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-sm);background:#fff;font-size:11.5px;font-weight:500;color:var(--ink-2);cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+        .mini-btn{height:26px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-sm);background:#fff;font-size:11.5px;font-weight:500;color:var(--ink-2);cursor:pointer;white-space:nowrap;transition:background var(--dur-1),border-color var(--dur-1),color var(--dur-1),transform 80ms ease-out}
         .mini-btn:hover{background:var(--surface-2);border-color:var(--line-2);color:var(--ink)}
+        .mini-btn:active{transform:translateY(1px)}
         .mini-btn--primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
         .mini-btn--primary:hover{background:var(--accent-dark);border-color:var(--accent-dark);color:#fff}
         .mini-btn--danger{color:var(--red)}
@@ -256,7 +275,8 @@
         .tk-blur{filter:blur(5px);user-select:none;transition:filter .2s}
         .tk-blur.show{filter:none;user-select:text}
         .tool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-        .tool-card{display:flex;flex-direction:column}
+        .tool-card{display:flex;flex-direction:column;transition:border-color var(--dur-2),transform var(--dur-2) var(--ease-out),box-shadow var(--dur-2)}
+        @media (hover:hover){.tool-card:hover{border-color:var(--line-2);transform:translateY(-1px);box-shadow:0 10px 24px -20px rgba(15,15,12,.4)}}
         .inline-form{display:flex;gap:6px;margin-top:auto}
         .inline-form .input{height:36px;font-size:13px;min-width:0;flex:1;background:var(--surface-2)}
         .inline-form .input:focus{background:#fff}
@@ -333,13 +353,48 @@
         .det-label{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--muted);margin:0 0 6px}
         .modal-body section + section{margin-top:14px}
 
+        /* motion & micro-details */
+        @keyframes riseIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+        @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+        @keyframes modalIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+        @keyframes rowGlow{0%{background:var(--amber-soft);box-shadow:inset 2px 0 0 #B8892F}100%{background:transparent;box-shadow:inset 2px 0 0 rgba(184,137,47,0)}}
+        @keyframes skPulse{0%,100%{opacity:.5}50%{opacity:1}}
+        @keyframes countPop{from{opacity:.4;transform:translateY(2px)}to{opacity:1;transform:none}}
+        .page-content > *{animation:riseIn .32s var(--ease-out) both}
+        .page-content > :nth-child(2){animation-delay:.04s}
+        .page-content > :nth-child(3){animation-delay:.08s}
+        .page-content > :nth-child(4){animation-delay:.12s}
+        .page-content > :nth-child(5){animation-delay:.16s}
+        .page-content > :nth-child(n+6){animation-delay:.2s}
+        .tx-list--enter .tx{animation:riseIn .28s var(--ease-out) both;animation-delay:var(--d,0ms)}
+        .tx--new{animation:rowGlow 1.5s ease-out both}
+        .tx-list--enter .tx--new{animation:riseIn .28s var(--ease-out) both,rowGlow 1.5s ease-out both;animation-delay:var(--d,0ms),calc(var(--d,0ms) + 100ms)}
+        .modal.flex{animation:fadeIn .16s ease-out}
+        .modal.flex .modal-card{animation:modalIn .2s var(--ease-out)}
+        .overlay:not(.hidden){animation:fadeIn .15s ease-out}
+        .notice:not(.hidden){animation:riseIn .2s var(--ease-out) both}
+        #loginPanel:not(.hidden),#regPanel:not(.hidden){animation:riseIn .24s var(--ease-out) both}
+        .ai-body{animation:riseIn .28s var(--ease-out) both}
+        .auth-hero > *{animation:riseIn .55s var(--ease-out) both}
+        .auth-hero > :nth-child(1){animation-delay:.04s}
+        .auth-hero > :nth-child(2){animation-delay:.1s}
+        .auth-hero > :nth-child(3){animation-delay:.18s}
+        .auth-hero > :nth-child(4){animation-delay:.26s}
+        .feature-list li{animation:riseIn .45s var(--ease-out) both}
+        .feature-list li:nth-child(1){animation-delay:.32s}
+        .feature-list li:nth-child(2){animation-delay:.38s}
+        .feature-list li:nth-child(3){animation-delay:.44s}
+        .auth-art > .brand,.auth-art > .auth-foot{animation:fadeIn .6s ease both}
+        .auth-card{animation:riseIn .4s var(--ease-out) both}
+        .stat-value[data-count]{display:inline-block;min-width:.7em}
+
         /* responsive */
         @media (max-width:1024px){
             .auth-art{display:none}
             .auth{grid-template-columns:1fr}
             .auth-panel{padding:40px 24px}
             .auth-mobile-brand{display:flex}
-            .sidebar{position:fixed;left:0;top:0;transform:translateX(-100%);transition:transform .2s ease;box-shadow:0 0 40px rgba(0,0,0,.12)}
+            .sidebar{position:fixed;left:0;top:0;transform:translateX(-100%);transition:transform .22s var(--ease-out);box-shadow:0 0 40px rgba(0,0,0,.12)}
             .sidebar.open{transform:none}
             .menu-btn{display:inline-flex}
             .topbar{padding:0 16px}
@@ -350,17 +405,17 @@
             .filters{grid-template-columns:repeat(3,minmax(0,1fr))}
         }
         @media (max-width:640px){
-            .page-head h1{font-size:20px}
+            .page-head h1{font-size:21px}
             .card-pad{padding:16px}
             .card-head{flex-wrap:wrap}
             .card-head--pad{padding:14px 16px}
             .card-body{padding:16px}
             .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
             .stat{padding:11px 10px}
-            .stat-value{font-size:17px;margin-top:4px;letter-spacing:-.02em}
+            .stat-value{font-size:18px;margin-top:4px;letter-spacing:-.02em}
             .stats--5{grid-template-columns:repeat(2,minmax(0,1fr))}
             .stats--5 .stat{padding:11px 12px}
-            .stats--5 .stat-value{font-size:17px}
+            .stats--5 .stat-value{font-size:18px}
             .stats--5 .stat:nth-child(odd){border-left:0}
             .stats--5 .stat:nth-child(even){border-left:1px solid var(--line)}
             .stats--5 .stat:nth-child(-n+2){border-top:0}
@@ -405,7 +460,7 @@
                     <div class="field"><label for="loginPassword">密码</label><input id="loginPassword" type="password" autocomplete="current-password" minlength="6" class="input" placeholder="输入密码"></div>
                     <button onclick="loginAccount()" class="btn btn--primary btn--full">登录</button>
                 </div>
-                <p class="auth-switch">还没有账号？<a onclick="showReg()" class="link">注册</a></p>
+                <p class="auth-switch">还没有账号？<button type="button" onclick="showReg()" class="link">注册</button></p>
             </div>
             <div id="regPanel" class="hidden">
                 <div class="form-stack">
@@ -414,7 +469,7 @@
                     <div class="field"><label for="regCode">邀请码</label><input id="regCode" type="password" class="input" placeholder="输入邀请码"></div>
                     <button onclick="regAccount()" class="btn btn--primary btn--full">注册</button>
                 </div>
-                <p class="auth-switch">已有账号？<a onclick="showLogin()" class="link">登录</a></p>
+                <p class="auth-switch">已有账号？<button type="button" onclick="showLogin()" class="link">登录</button></p>
             </div>
             <input id="token" type="hidden">
         </div>
@@ -429,10 +484,10 @@
             <div><div class="sb-brand-name">AutoBookkeeper</div><div class="sb-brand-sub">个人自动账本</div></div>
         </div>
         <nav class="sb-nav">
-            <a onclick="go('dashboard')" data-nav="dashboard" class="nav-item"><i data-lucide="home"></i>总览</a>
-            <a onclick="go('monthly')" data-nav="monthly" class="nav-item"><i data-lucide="calendar"></i>月度报告</a>
-            <a onclick="go('report')" data-nav="report" class="nav-item"><i data-lucide="bar-chart-3"></i>年度报告</a>
-            <a onclick="go('account')" data-nav="account" class="nav-item"><i data-lucide="user-cog"></i>账号设置</a>
+            <a onclick="go('dashboard')" data-nav="dashboard" tabindex="0" role="button" class="nav-item"><i data-lucide="home"></i>总览</a>
+            <a onclick="go('monthly')" data-nav="monthly" tabindex="0" role="button" class="nav-item"><i data-lucide="calendar"></i>月度报告</a>
+            <a onclick="go('report')" data-nav="report" tabindex="0" role="button" class="nav-item"><i data-lucide="bar-chart-3"></i>年度报告</a>
+            <a onclick="go('account')" data-nav="account" tabindex="0" role="button" class="nav-item"><i data-lucide="user-cog"></i>账号设置</a>
         </nav>
         <div class="sb-foot">
             <div class="sb-user">
@@ -475,7 +530,13 @@
                         <div><label class="flabel" for="typeF">类型</label><select id="typeF" onchange="updCatF();renderTx()" class="input"><option value="">全部</option><option value="支出">支出</option><option value="收入">收入</option></select></div>
                         <div><label class="flabel" for="catF">分类</label><select id="catF" onchange="renderTx()" class="input"><option value="">全部</option></select></div>
                     </div>
-                    <div id="summary" class="summary"><div class="loading"><span class="spinner"></span>加载中</div></div>
+                    <div id="summary" class="summary">
+                        <div class="stats" aria-hidden="true">
+                            <div class="stat"><span class="sk sk-line" style="width:36px"></span><span class="sk sk-val"></span></div>
+                            <div class="stat"><span class="sk sk-line" style="width:36px;animation-delay:.12s"></span><span class="sk sk-val" style="animation-delay:.12s"></span></div>
+                            <div class="stat"><span class="sk sk-line" style="width:36px;animation-delay:.24s"></span><span class="sk sk-val" style="animation-delay:.24s"></span></div>
+                        </div>
+                    </div>
                 </section>
 
                 <section class="card card-pad">
@@ -483,7 +544,14 @@
                         <div><h2 class="card-title">最近账目</h2><p class="card-sub">按交易日期倒序 · 悬停可编辑</p></div>
                         <label class="check"><input id="revOnly" type="checkbox" onchange="renderTx()"><span>只看需复核</span></label>
                     </div>
-                    <div id="txList"><div class="loading"><span class="spinner"></span>加载中</div></div>
+                    <div id="txList">
+                        <div class="tx-list" aria-hidden="true">
+                            <div class="sk-tx"><div class="sk-row"><span class="sk sk-line" style="width:42%"></span><span class="sk sk-line" style="width:64%;height:9px;animation-delay:.1s"></span></div><span class="sk sk-val" style="animation-delay:.1s"></span></div>
+                            <div class="sk-tx"><div class="sk-row"><span class="sk sk-line" style="width:36%;animation-delay:.08s"></span><span class="sk sk-line" style="width:58%;height:9px;animation-delay:.18s"></span></div><span class="sk sk-val" style="animation-delay:.18s"></span></div>
+                            <div class="sk-tx"><div class="sk-row"><span class="sk sk-line" style="width:48%;animation-delay:.16s"></span><span class="sk sk-line" style="width:66%;height:9px;animation-delay:.26s"></span></div><span class="sk sk-val" style="animation-delay:.26s"></span></div>
+                            <div class="sk-tx"><div class="sk-row"><span class="sk sk-line" style="width:40%;animation-delay:.24s"></span><span class="sk sk-line" style="width:54%;height:9px;animation-delay:.34s"></span></div><span class="sk sk-val" style="animation-delay:.34s"></span></div>
+                        </div>
+                    </div>
                 </section>
 
                 <div class="chart-grid">
@@ -639,7 +707,7 @@
 </div>
 
 <!-- Edit Modal -->
-<div id="editBg" class="modal hidden">
+<div id="editBg" class="modal hidden" role="dialog" aria-modal="true" aria-label="编辑账目">
     <div class="modal-card">
         <div class="modal-head"><h2>编辑账目</h2><span class="modal-hint">修改后立即生效</span></div>
         <div class="modal-body modal-grid">
@@ -658,7 +726,7 @@
 </div>
 
 <!-- Detail Modal -->
-<div id="detBg" class="modal hidden">
+<div id="detBg" class="modal hidden" role="dialog" aria-modal="true" aria-label="AI 识别详情">
     <div class="modal-card">
         <div class="modal-head"><h2>AI 识别详情</h2><span class="modal-hint">原始返回</span></div>
         <div class="modal-body">
@@ -681,6 +749,7 @@
     Chart.defaults.plugins.tooltip.cornerRadius = 6;
     Chart.defaults.plugins.tooltip.boxWidth = 8;
     Chart.defaults.plugins.tooltip.boxHeight = 8;
+    Chart.defaults.animation = Object.assign({}, Chart.defaults.animation, {duration: 420, easing: 'easeOutQuart'});
 
     lucide.createIcons();
     const TI=document.getElementById('token');TI.value=localStorage.getItem('ab-tk')||'';if(TI.value&&!localStorage.getItem('ab-un')){localStorage.removeItem('ab-tk');TI.value='';}
@@ -688,6 +757,39 @@
     const CAT={'支出':['餐饮','交通','购物','住房','医疗','娱乐','生活缴费','转账','其他','未分类'],'收入':['工资','奖金','报销','退款','转账收入','其他收入']};
     const PAGE_TITLES={dashboard:'总览',monthly:'月度报告',report:'年度报告',account:'账号设置'};
     let editId=null,allTx=[],hlId=null,tknShown=false;
+    let maxSeenId=null,freshIds=new Set(),pendingTxEnter=false,txEnterKey='';
+
+    // ---- formatting & counters ----
+    const REDUCE_MOTION=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const nf0=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:0});
+    const nf2=new Intl.NumberFormat('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+    function fmtStat(v,kind){
+        if(kind==='int')return nf0.format(Math.round(v));
+        if(kind==='pos')return '+¥'+nf2.format(Math.abs(v));
+        if(kind==='neg')return '-¥'+nf2.format(Math.abs(v));
+        return (v<0?'-¥':'¥')+nf2.format(Math.abs(v));
+    }
+    function statValue(v,kind){
+        const n=Number(v)||0;
+        return `<div class="stat-value num${kind==='pos'?' stat-value--pos':''}" data-count="${n}" data-kind="${kind}">${fmtStat(n,kind)}</div>`;
+    }
+    function runCounters(root){
+        if(!root)return;
+        root.querySelectorAll('.stat-value[data-count]').forEach(el=>{
+            const target=parseFloat(el.dataset.count)||0,kind=el.dataset.kind||'money';
+            if(REDUCE_MOTION||!target){el.textContent=fmtStat(target,kind);return;}
+            el.textContent=fmtStat(0,kind);
+            const dur=520,t0=performance.now();
+            const tick=now=>{
+                const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-p,3);
+                el.textContent=fmtStat(target*e,kind);
+                if(p<1)requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+        });
+    }
+    function emptyHTML(icon,title,sub){return `<div class="empty"><i data-lucide="${icon}"></i><b>${title}</b>${sub?`<span>${sub}</span>`:''}</div>`;}
+    function resetTxState(){maxSeenId=null;freshIds.clear();pendingTxEnter=false;txEnterKey='';}
 
     function go(p){
         document.querySelectorAll('.page-content').forEach(e=>e.classList.add('hidden'));
@@ -713,8 +815,8 @@
     async function regAccount(){await auth('/api/auth/register',{username:document.getElementById('regUser').value,password:document.getElementById('regPass').value,inviteCode:document.getElementById('regCode').value});}
     async function loginAccount(){await auth('/api/auth/login',{username:document.getElementById('loginUsername').value,password:document.getElementById('loginPassword').value});}
     async function auth(url,p){hideN();try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});if(!r.ok)throw new Error(r.status===400?'用户名至少3位，密码至少6位':r.status===401?'用户名或密码错误':r.status===403?'邀请码错误':r.status===409?'用户名已存在':'操作失败');const d=await r.json();localStorage.setItem('ab-tk',d.token);localStorage.setItem('ab-un',d.username);TI.value=d.token;tknShown=false;document.getElementById('tknDisp').classList.remove('show');document.getElementById('tknLbl').textContent='显示';updUI();hideN();refresh();}catch(e){showN(e.message);}}
-    function logout(){localStorage.removeItem('ab-tk');localStorage.removeItem('ab-un');TI.value='';allTx=[];updUI();refresh();}
-    function resetS(){localStorage.removeItem('ab-tk');localStorage.removeItem('ab-un');TI.value='';allTx=[];updUI();refresh();}
+    function logout(){localStorage.removeItem('ab-tk');localStorage.removeItem('ab-un');TI.value='';allTx=[];resetTxState();updUI();refresh();}
+    function resetS(){localStorage.removeItem('ab-tk');localStorage.removeItem('ab-un');TI.value='';allTx=[];resetTxState();updUI();refresh();}
     function updUI(){
         const u=localStorage.getItem('ab-un')||'',t=localStorage.getItem('ab-tk')||'';
         ['hdrUser','sbUser','pUser'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=u||'-';});
@@ -761,14 +863,16 @@
             if(!r.ok)return;
             const d=await r.json();
 
-            document.getElementById('reportSummary').innerHTML=`
+            const rs=document.getElementById('reportSummary');
+            rs.innerHTML=`
                 <div class="stats stats--5">
-                    <div class="stat"><div class="stat-label">总收入</div><div class="stat-value stat-value--pos num">+¥${d.totalIncome}</div></div>
-                    <div class="stat"><div class="stat-label">总支出</div><div class="stat-value num">-¥${d.totalExpense}</div></div>
-                    <div class="stat"><div class="stat-label">结余</div><div class="stat-value num">¥${d.balance}</div></div>
-                    <div class="stat"><div class="stat-label">笔数</div><div class="stat-value num">${d.transactionCount}</div></div>
-                    <div class="stat"><div class="stat-label">月均支出</div><div class="stat-value num">¥${d.avgMonthlyExpense}</div></div>
+                    <div class="stat"><div class="stat-label">总收入</div>${statValue(d.totalIncome,'pos')}</div>
+                    <div class="stat"><div class="stat-label">总支出</div>${statValue(d.totalExpense,'neg')}</div>
+                    <div class="stat"><div class="stat-label">结余</div>${statValue(d.balance,'money')}</div>
+                    <div class="stat"><div class="stat-label">笔数</div>${statValue(d.transactionCount,'int')}</div>
+                    <div class="stat"><div class="stat-label">月均支出</div>${statValue(d.avgMonthlyExpense,'money')}</div>
                 </div>`;
+            runCounters(rs);
 
             const labels=d.months.map(m=>m.month.slice(5));
             const inc=d.months.map(m=>parseFloat(m.income)||0);
@@ -834,12 +938,14 @@
             if(!r.ok)return;
             const d=await r.json();
 
-            document.getElementById('monthlySummary').innerHTML=`
+            const ms=document.getElementById('monthlySummary');
+            ms.innerHTML=`
                 <div class="stats">
-                    <div class="stat"><div class="stat-label">收入</div><div class="stat-value stat-value--pos num">+¥${d.incomeTotal||0}</div></div>
-                    <div class="stat"><div class="stat-label">支出</div><div class="stat-value num">-¥${d.expenseTotal||0}</div></div>
-                    <div class="stat"><div class="stat-label">结余</div><div class="stat-value num">¥${d.balance||0}</div></div>
+                    <div class="stat"><div class="stat-label">收入</div>${statValue(d.incomeTotal,'pos')}</div>
+                    <div class="stat"><div class="stat-label">支出</div>${statValue(d.expenseTotal,'neg')}</div>
+                    <div class="stat"><div class="stat-label">结余</div>${statValue(d.balance,'money')}</div>
                 </div>`;
+            runCounters(ms);
 
             const cats=d.expenseCategorySummaries||[];
             if(monthlyCatInst){monthlyCatInst.destroy();monthlyCatInst=null;}
@@ -976,11 +1082,12 @@
             const ec=(d.expenseCategorySummaries||[]).map(i=>`<span class="chip"><i class="dot"></i><span>${esc(i.category)}</span><b class="num">¥${i.amount}</b></span>`).join('');
             const ic=(d.incomeCategorySummaries||[]).map(i=>`<span class="chip chip--in"><i class="dot"></i><span>${esc(i.category)}</span><b class="num">¥${i.amount}</b></span>`).join('');
             c.innerHTML=`<div class="stats">
-                    <div class="stat"><div class="stat-label">收入</div><div class="stat-value stat-value--pos num">+¥${d.incomeTotal||0}</div></div>
-                    <div class="stat"><div class="stat-label">支出</div><div class="stat-value num">-¥${d.expenseTotal||0}</div></div>
-                    <div class="stat"><div class="stat-label">结余</div><div class="stat-value num">¥${d.balance||0}</div></div>
+                    <div class="stat"><div class="stat-label">收入</div>${statValue(d.incomeTotal,'pos')}</div>
+                    <div class="stat"><div class="stat-label">支出</div>${statValue(d.expenseTotal,'neg')}</div>
+                    <div class="stat"><div class="stat-label">结余</div>${statValue(d.balance,'money')}</div>
                 </div>
                 <div class="chips">${(ic||ec)?ic+ec:'<span class="chips-empty">暂无分类数据</span>'}</div>`;
+            runCounters(c);
         }catch(e){
             c.innerHTML='<p class="muted">加载失败</p>';
             showDN(e.message);
@@ -993,12 +1100,18 @@
             const r=await fetch(`/api/transactions?month=${selM()}&page=0&size=100`,{headers:h});
             if(r.status===401){resetS();throw new Error('登录已失效');}
             if(!r.ok)throw new Error('加载失败');
-            const d=await r.json();allTx=d.content||[];renderTx();
-        }catch(e){document.getElementById('txList').innerHTML='<div class="empty">加载失败</div>';}
+            const d=await r.json();allTx=d.content||[];
+            const maxId=allTx.reduce((m,x)=>Math.max(m,Number(x.id)||0),0);
+            freshIds=new Set(maxSeenId===null?[]:allTx.filter(x=>Number(x.id)>maxSeenId).map(x=>String(x.id)));
+            if(maxId)maxSeenId=maxId;
+            const key=selM();pendingTxEnter=key!==txEnterKey;txEnterKey=key;
+            renderTx();
+        }catch(e){document.getElementById('txList').innerHTML='<div class="empty"><b>加载失败</b><span>请稍后重试</span></div>';}
     }
 
     function renderTx(){
         const c=document.getElementById('txList'),ro=document.getElementById('revOnly').checked,mq=document.getElementById('merchF').value.trim().toLowerCase(),iq=document.getElementById('idF').value.trim(),tp=document.getElementById('typeF').value,ct=document.getElementById('catF').value;
+        const enter=pendingTxEnter;pendingTxEnter=false;
         const rows=allTx.filter(i=>{
             if(ro&&i.status!=='NEEDS_REVIEW')return false;
             if(tp&&i.type!==tp)return false;
@@ -1007,11 +1120,18 @@
             if(mq&&!String(i.merchant||'').toLowerCase().includes(mq))return false;
             return true;
         });
-        if(!rows.length){c.innerHTML=ro?'<div class="empty">暂无需复核账目</div>':'<div class="empty">当前月份暂无账目</div>';return;}
-        c.innerHTML=`<div class="tx-list">${rows.map(i=>{
-            const tp=i.type||'支出',inc=tp==='收入',hl=String(i.id)===hlId;
+        if(!rows.length){
+            let html;
+            if(ro)html=emptyHTML('check-check','暂无需复核账目','置信度低的识别结果会出现在这里');
+            else if(mq||iq||tp||ct)html=emptyHTML('search-x','没有匹配的账目','换个关键字或切换月份试试');
+            else html=emptyHTML('inbox','这个月还没有账目','用 iPhone 快捷指令上传支付截图，或导入账单文件');
+            c.innerHTML=html;freshIds.clear();lucide.createIcons();return;
+        }
+        c.innerHTML=`<div class="tx-list${enter?' tx-list--enter':''}">${rows.map((i,idx)=>{
+            const tp=i.type||'支出',inc=tp==='收入',hl=String(i.id)===hlId,isNew=freshIds.has(String(i.id));
             const sb=i.status==='NEEDS_REVIEW'?'<span class="badge badge--review">需复核</span>':i.status==='PROCESSED'?'<span class="badge badge--ok">已处理</span>':`<span class="badge">${esc(i.status)}</span>`;
-            return `<div class="tx${hl?' tx--hl':''}">
+            const style=enter?` style="--d:${Math.min(idx,12)*26}ms"`:'';
+            return `<div class="tx${hl?' tx--hl':''}${isNew?' tx--new':''}"${style}>
                 <div class="tx-main">
                     <div class="tx-merchant">${esc(i.merchant)}</div>
                     <div class="tx-meta"><span class="mono">#${i.id}</span><span>${i.transactionDate||''}</span><span>${tp}</span><span>${esc(i.category)}</span>${sb}</div>
@@ -1028,6 +1148,7 @@
                 </div>
             </div>`;
         }).join('')}</div>`;
+        freshIds.clear();
     }
 
     async function markDone(id){try{const t=localStorage.getItem('ab-tk'),i=await fetchTx(id,t);await fetch(`/api/transactions/${id}`,{method:'PATCH',headers:{'Content-Type':'application/json',...(t?{'X-API-Token':t}:{})},body:JSON.stringify({transactionDate:i.transactionDate,amount:i.amount,merchant:i.merchant,type:i.type||'支出',category:i.category,status:'PROCESSED'})});loadDash();}catch(e){showDN('操作失败');}}
@@ -1088,6 +1209,22 @@
     function catO(tp,sel){return(CAT[tp]||[...CAT['支出'],...CAT['收入']]).map(c=>`<option value="${c}" ${c===sel?'selected':''}>${c}</option>`).join('');}
     function updCatF(){const tp=document.getElementById('typeF').value,sel=document.getElementById('catF').value;document.getElementById('catF').innerHTML=`<option value="">全部</option>${catO(tp,sel)}`;}
     function updECat(sel){const tp=document.getElementById('eType').value||'支出',cur=sel||document.getElementById('eCat').value;document.getElementById('eCat').innerHTML=catO(tp,cur);}
+    // modal backdrop / Esc to close, keyboard support for nav and auth
+    ['editBg','detBg'].forEach(id=>{
+        const el=document.getElementById(id);
+        el.addEventListener('mousedown',e=>{if(e.target===el){if(id==='editBg')closeEd();else closeDet();}});
+    });
+    document.addEventListener('keydown',e=>{
+        if(e.key==='Escape'){
+            if(!document.getElementById('editBg').classList.contains('hidden'))closeEd();
+            else if(!document.getElementById('detBg').classList.contains('hidden'))closeDet();
+        }
+    });
+    document.querySelectorAll('.nav-item').forEach(el=>el.addEventListener('keydown',e=>{
+        if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click();}
+    }));
+    ['loginUsername','loginPassword'].forEach(id=>document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')loginAccount();}));
+    ['regUser','regPass','regCode'].forEach(id=>document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')regAccount();}));
     updCatF();updECat();refresh();
 </script>
 </body>
