@@ -15,9 +15,9 @@ services:
       - key: VISION_API_KEY
         sync: false
       - key: VISION_API_ENDPOINT
-        value: https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
+        value: https://api.siliconflow.cn/v1/chat/completions
       - key: VISION_MODEL
-        value: qwen3-vl-plus
+        value: Qwen/Qwen3-VL-30B-A3B-Instruct
       - key: AUTOBOOKKEEPER_AI_TIMEOUT_MS
         value: "30000"
       - key: DATABASE_URL

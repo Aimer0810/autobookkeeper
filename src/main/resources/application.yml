@@ -36,8 +36,8 @@ autobookkeeper:
     provider: ${AUTOBOOKKEEPER_AI_PROVIDER:cloud}
     api-key: ${VISION_API_KEY:}
     timeout-ms: ${AUTOBOOKKEEPER_AI_TIMEOUT_MS:30000}
-    endpoint: ${VISION_API_ENDPOINT:https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions}
-    model: ${VISION_MODEL:qwen3-vl-plus}
+    endpoint: ${VISION_API_ENDPOINT:https://api.siliconflow.cn/v1/chat/completions}
+    model: ${VISION_MODEL:Qwen/Qwen3-VL-30B-A3B-Instruct}
   security:
     session-cookie-name: ${SESSION_COOKIE_NAME:ab_session}
     session-ttl-hours: ${SESSION_TTL_HOURS:168}

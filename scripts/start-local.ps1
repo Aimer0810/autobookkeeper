@@ -8,7 +8,7 @@ if ([string]::IsNullOrWhiteSpace($env:AUTOBOOKKEEPER_API_TOKEN)) {
 }
 
 if ([string]::IsNullOrWhiteSpace($env:VISION_API_KEY)) {
-    throw 'VISION_API_KEY is required. Example: $env:VISION_API_KEY="your-dashscope-api-key"'
+    throw 'VISION_API_KEY is required. Example: $env:VISION_API_KEY="your-siliconflow-api-key"'
 }
 
 if ([string]::IsNullOrWhiteSpace($env:AUTOBOOKKEEPER_INVITE_CODE)) {
@@ -19,8 +19,8 @@ if (-not (Test-Path $jarPath)) {
     throw "Jar not found: $jarPath. Run: mvn package `"-DskipTests`""
 }
 
-$endpoint = if ([string]::IsNullOrWhiteSpace($env:VISION_API_ENDPOINT)) { 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions' } else { $env:VISION_API_ENDPOINT }
-$model = if ([string]::IsNullOrWhiteSpace($env:VISION_MODEL)) { 'qwen3-vl-plus' } else { $env:VISION_MODEL }
+$endpoint = if ([string]::IsNullOrWhiteSpace($env:VISION_API_ENDPOINT)) { 'https://api.siliconflow.cn/v1/chat/completions' } else { $env:VISION_API_ENDPOINT }
+$model = if ([string]::IsNullOrWhiteSpace($env:VISION_MODEL)) { 'Qwen/Qwen3-VL-30B-A3B-Instruct' } else { $env:VISION_MODEL }
 $timeoutMs = if ([string]::IsNullOrWhiteSpace($env:AUTOBOOKKEEPER_AI_TIMEOUT_MS)) { '30000' } else { $env:AUTOBOOKKEEPER_AI_TIMEOUT_MS }
 
 Write-Output 'Starting AutoBookkeeper locally...'

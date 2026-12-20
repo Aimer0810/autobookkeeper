@@ -50,7 +50,7 @@ mvn package "-DskipTests"
 ```powershell
 $env:AUTOBOOKKEEPER_API_TOKEN="your-long-random-token"
 $env:AUTOBOOKKEEPER_INVITE_CODE="your-invite-code"
-$env:VISION_API_KEY="your-dashscope-api-key"
+$env:VISION_API_KEY="your-siliconflow-api-key"
 ```
 
 也可以把三项密钥写进 `config/application-local.yml`（已加入 `.gitignore`，模板见 `config/application-local.yml.example`），再以 `local` profile 启动，无需每次导出环境变量。
@@ -61,11 +61,11 @@ $env:VISION_API_KEY="your-dashscope-api-key"
 .\scripts\start-local.ps1
 ```
 
-脚本默认使用阿里云百炼 OpenAI 兼容接口：
+脚本默认使用硅基流动 OpenAI 兼容接口：
 
 ```text
-VISION_API_ENDPOINT=https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
-VISION_MODEL=qwen3-vl-plus
+VISION_API_ENDPOINT=https://api.siliconflow.cn/v1/chat/completions
+VISION_MODEL=Qwen/Qwen3-VL-30B-A3B-Instruct
 AUTOBOOKKEEPER_AI_TIMEOUT_MS=30000
 ```
 
@@ -83,8 +83,8 @@ Invoke-RestMethod http://localhost:8080/api/health | ConvertTo-Json -Depth 5
 {
   "ai": {
     "apiKeyConfigured": true,
-    "endpoint": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
-    "model": "qwen3-vl-plus",
+    "endpoint": "https://api.siliconflow.cn/v1/chat/completions",
+    "model": "Qwen/Qwen3-VL-30B-A3B-Instruct",
     "timeoutMs": 30000
   }
 }
@@ -96,8 +96,8 @@ Invoke-RestMethod http://localhost:8080/api/health | ConvertTo-Json -Depth 5
 AUTOBOOKKEEPER_API_TOKEN=your-long-random-token
 AUTOBOOKKEEPER_INVITE_CODE=your-invite-code
 VISION_API_KEY={{API_KEY}}
-VISION_API_ENDPOINT=https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
-VISION_MODEL=qwen3-vl-plus
+VISION_API_ENDPOINT=https://api.siliconflow.cn/v1/chat/completions
+VISION_MODEL=Qwen/Qwen3-VL-30B-A3B-Instruct
 AUTOBOOKKEEPER_AI_TIMEOUT_MS=30000
 SPRING_PROFILES_ACTIVE=cloud
 DATABASE_URL=jdbc:postgresql://host:5432/autobookkeeper
@@ -113,11 +113,11 @@ DATABASE_PASSWORD=your-password
 - **设备 / 快捷指令**：继续使用 `X-API-Token` 请求头，账号的设备 Token 可在 `GET /api/auth/profile` 查看，通过 `POST /api/auth/token/rotate` 轮换（旧 Token 立即失效）。
 - **限流**（内存固定窗口，默认 5 分钟）：登录按 IP 30 次 + 同一账号 10 次，注册按 IP 30 次，`/api/process` 按账号 30 次 + 按 IP 120 次；超限返回 `429` 和 `Retry-After`。可用 `RATE_LIMIT_*` 环境变量调整，详见 `.env.example`。
 
-使用阿里云百炼 OpenAI 兼容接口时，可以设置：
+使用硅基流动 OpenAI 兼容接口时，可以设置：
 
 ```text
-VISION_API_ENDPOINT=https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
-VISION_MODEL=qwen3-vl-plus
+VISION_API_ENDPOINT=https://api.siliconflow.cn/v1/chat/completions
+VISION_MODEL=Qwen/Qwen3-VL-30B-A3B-Instruct
 ```
 
 ## Docker 部署

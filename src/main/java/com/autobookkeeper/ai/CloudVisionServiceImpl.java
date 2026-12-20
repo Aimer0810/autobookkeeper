@@ -26,8 +26,8 @@ import java.util.Base64;
 public class CloudVisionServiceImpl implements AIService {
 
     private static final Logger logger = LoggerFactory.getLogger(CloudVisionServiceImpl.class);
-    private static final String DEFAULT_ENDPOINT = "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions";
-    private static final String DEFAULT_MODEL = "qwen3-vl-plus";
+    private static final String DEFAULT_ENDPOINT = "https://api.siliconflow.cn/v1/chat/completions";
+    private static final String DEFAULT_MODEL = "Qwen/Qwen3-VL-30B-A3B-Instruct";
     private static final int DEFAULT_TIMEOUT_MS = 30000;
     private static final String UNCONFIGURED_KEY_PLACEHOLDER = "{{API_KEY}}";
 

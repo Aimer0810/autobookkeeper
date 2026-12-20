@@ -103,11 +103,11 @@ public class AIAnalysisService {
 
     private String callAI(String apiKey, String prompt) throws Exception {
         String endpoint = environment != null
-                ? environment.getProperty("autobookkeeper.ai.endpoint", "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions")
-                : "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions";
+                ? environment.getProperty("autobookkeeper.ai.endpoint", "https://api.siliconflow.cn/v1/chat/completions")
+                : "https://api.siliconflow.cn/v1/chat/completions";
         String model = environment != null
-                ? environment.getProperty("autobookkeeper.ai.model", "qwen3-vl-plus")
-                : "qwen3-vl-plus";
+                ? environment.getProperty("autobookkeeper.ai.model", "Qwen/Qwen3-VL-30B-A3B-Instruct")
+                : "Qwen/Qwen3-VL-30B-A3B-Instruct";
         int timeout = environment != null
                 ? environment.getProperty("autobookkeeper.ai.timeout-ms", Integer.class, 30000)
                 : 30000;
