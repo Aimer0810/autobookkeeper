@@ -45,12 +45,15 @@ Invoke-RestMethod http://localhost:8080/api/health
 mvn package "-DskipTests"
 ```
 
-设置本地访问 Token 和 AI Key：
+设置本地访问 Token、邀请码和 AI Key（缺少任意一个，应用会在启动时直接失败并提示缺失的变量名）：
 
 ```powershell
 $env:AUTOBOOKKEEPER_API_TOKEN="your-long-random-token"
+$env:AUTOBOOKKEEPER_INVITE_CODE="your-invite-code"
 $env:VISION_API_KEY="your-dashscope-api-key"
 ```
+
+也可以把三项密钥写进 `config/application-local.yml`（已加入 `.gitignore`，模板见 `config/application-local.yml.example`），再以 `local` profile 启动，无需每次导出环境变量。
 
 启动本地后端：
 
@@ -91,6 +94,7 @@ Invoke-RestMethod http://localhost:8080/api/health | ConvertTo-Json -Depth 5
 
 ```text
 AUTOBOOKKEEPER_API_TOKEN=your-long-random-token
+AUTOBOOKKEEPER_INVITE_CODE=your-invite-code
 VISION_API_KEY={{API_KEY}}
 VISION_API_ENDPOINT=https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
 VISION_MODEL=qwen3-vl-plus
@@ -102,6 +106,12 @@ DATABASE_PASSWORD=your-password
 ```
 
 可以复制 `.env.example` 作为部署平台的环境变量清单。不要把真实 `.env` 文件提交到 Git。
+
+### 鉴权与限流
+
+- **Web 端**：登录后下发 `HttpOnly` + `SameSite=Lax` 的会话 Cookie（服务端仅保存 SHA-256 哈希，默认 7 天滑动过期）。登出、修改密码会吊销会话；删掉浏览器 Cookie 即可退出。
+- **设备 / 快捷指令**：继续使用 `X-API-Token` 请求头，账号的设备 Token 可在 `GET /api/auth/profile` 查看，通过 `POST /api/auth/token/rotate` 轮换（旧 Token 立即失效）。
+- **限流**（内存固定窗口，默认 5 分钟）：登录按 IP 30 次 + 同一账号 10 次，注册按 IP 30 次，`/api/process` 按账号 30 次 + 按 IP 120 次；超限返回 `429` 和 `Retry-After`。可用 `RATE_LIMIT_*` 环境变量调整，详见 `.env.example`。
 
 使用阿里云百炼 OpenAI 兼容接口时，可以设置：
 

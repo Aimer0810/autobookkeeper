@@ -30,6 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "autobookkeeper.api-token=test-token",
         "autobookkeeper.invite-code=join-test",
         "autobookkeeper.invite-codes=friend-code,family-code",
+        "autobookkeeper.ai.api-key=test-key",
         "spring.datasource.url=jdbc:h2:mem:auth-controller-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE"
 })
 class AuthControllerTest {

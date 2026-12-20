@@ -7,9 +7,14 @@ import com.autobookkeeper.api.dto.LegacyMigrationRequest;
 import com.autobookkeeper.api.dto.LegacyMigrationResponse;
 import com.autobookkeeper.api.dto.ProfileResponse;
 import com.autobookkeeper.api.dto.RegisterRequest;
+import com.autobookkeeper.config.SecurityProperties;
+import com.autobookkeeper.security.AuthenticatedUser;
+import com.autobookkeeper.security.SessionCookies;
 import com.autobookkeeper.user.AppUser;
 import com.autobookkeeper.user.AuthService;
+import com.autobookkeeper.user.SessionService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,45 +29,90 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final SessionService sessionService;
+    private final SecurityProperties securityProperties;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, SessionService sessionService, SecurityProperties securityProperties) {
         this.authService = authService;
+        this.sessionService = sessionService;
+        this.securityProperties = securityProperties;
     }
 
     @PostMapping("/register")
-    public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
+    public AuthResponse register(@Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         AppUser user = authService.register(request.username(), request.password(), request.inviteCode());
+        startSession(user, httpRequest, httpResponse);
         return new AuthResponse(user.getUsername(), user.getApiToken());
     }
 
     @PostMapping("/login")
-    public AuthResponse login(@Valid @RequestBody AuthRequest request) {
+    public AuthResponse login(@Valid @RequestBody AuthRequest request, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         AppUser user = authService.login(request.username(), request.password());
+        startSession(user, httpRequest, httpResponse);
         return new AuthResponse(user.getUsername(), user.getApiToken());
+    }
+
+    @PostMapping("/logout")
+    public Map<String, String> logout(HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
+        String cookieName = securityProperties.sessionCookieName();
+        String rawToken = SessionCookies.read(httpRequest, cookieName);
+        if (rawToken != null) {
+            sessionService.revoke(rawToken);
+        }
+        SessionCookies.clear(httpRequest, httpResponse, cookieName);
+        return Map.of("status", "ok");
     }
 
     @PostMapping("/migrate-legacy")
     public LegacyMigrationResponse migrateLegacy(@Valid @RequestBody LegacyMigrationRequest request, HttpServletRequest httpRequest) {
-        int migratedCount = authService.migrateLegacyTransactions(httpRequest.getHeader("X-API-Token"), request.legacyToken());
+        int migratedCount = authService.migrateLegacyTransactions(requireAccount(httpRequest).userId(), request.legacyToken());
         return new LegacyMigrationResponse(migratedCount);
     }
 
     @PostMapping("/change-password")
-    public Map<String, String> changePassword(@Valid @RequestBody ChangePasswordRequest request, HttpServletRequest httpRequest) {
-        authService.changePassword(httpRequest.getHeader("X-API-Token"), request.currentPassword(), request.newPassword());
+    public Map<String, String> changePassword(@Valid @RequestBody ChangePasswordRequest request,
+                                              HttpServletRequest httpRequest,
+                                              HttpServletResponse httpResponse) {
+        authService.changePassword(requireAccount(httpRequest).userId(), request.currentPassword(), request.newPassword());
+        SessionCookies.clear(httpRequest, httpResponse, securityProperties.sessionCookieName());
         return Map.of("status", "ok");
+    }
+
+    @PostMapping("/token/rotate")
+    public Map<String, String> rotateToken(HttpServletRequest httpRequest) {
+        String newToken = authService.regenerateToken(requireAccount(httpRequest).userId());
+        return Map.of("token", newToken);
     }
 
     @GetMapping("/profile")
     public ProfileResponse profile(HttpServletRequest httpRequest) {
-        AppUser user = authService.getProfile(httpRequest.getHeader("X-API-Token"));
+        AppUser user = authService.getProfile(requireAccount(httpRequest).userId());
         return new ProfileResponse(user.getUsername(), user.getOwnerKey(), user.getApiToken(), user.getAvatarData(), user.getCreatedAt());
     }
 
     @PostMapping("/avatar")
     public Map<String, String> uploadAvatar(@RequestBody Map<String, String> body, HttpServletRequest httpRequest) {
         String avatarData = body.getOrDefault("avatarData", "");
-        authService.updateAvatar(httpRequest.getHeader("X-API-Token"), avatarData);
+        authService.updateAvatar(requireAccount(httpRequest).userId(), avatarData);
         return Map.of("status", "ok");
+    }
+
+    private void startSession(AppUser user, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
+        String cookieName = securityProperties.sessionCookieName();
+        // Rotate any session the browser already presented.
+        String existing = SessionCookies.read(httpRequest, cookieName);
+        if (existing != null) {
+            sessionService.revoke(existing);
+        }
+        SessionService.CreatedSession session = sessionService.create(user.getId());
+        SessionCookies.write(httpRequest, httpResponse, cookieName, session.token(), sessionService.ttlSeconds());
+    }
+
+    private AuthenticatedUser requireAccount(HttpServletRequest httpRequest) {
+        AuthenticatedUser user = AuthenticatedUser.fromRequest(httpRequest);
+        if (user.userId() == null) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED, "Registered account required");
+        }
+        return user;
     }
 }

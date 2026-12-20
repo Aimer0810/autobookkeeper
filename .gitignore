@@ -13,3 +13,6 @@ data/
 Thumbs.db
 
 .workbuddy/
+
+# local secrets
+config/application-local.yml

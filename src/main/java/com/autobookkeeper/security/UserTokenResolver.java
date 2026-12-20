@@ -46,7 +46,7 @@ public class UserTokenResolver {
 
     private Optional<AuthenticatedUser> resolveDatabaseUserToken(String providedToken) {
         return appUserRepository.findByApiToken(providedToken)
-                .map(user -> new AuthenticatedUser(user.getOwnerKey()));
+                .map(user -> new AuthenticatedUser(user.getOwnerKey(), user.getId()));
     }
 
     private Optional<AuthenticatedUser> resolveConfiguredUserToken(String providedToken) {

@@ -25,16 +25,29 @@ logging:
     com.autobookkeeper: INFO
 
 autobookkeeper:
-  api-token: ${AUTOBOOKKEEPER_API_TOKEN:***REMOVED***}
+  # All secrets are injected from the environment and validated at startup
+  # (see SecretConfigValidator). For local development put them in
+  # config/application-local.yml (git-ignored) or export the env vars.
+  api-token: ${AUTOBOOKKEEPER_API_TOKEN:}
   user-tokens: ${AUTOBOOKKEEPER_USER_TOKENS:}
-  invite-code: ${AUTOBOOKKEEPER_INVITE_CODE:***REMOVED***}
+  invite-code: ${AUTOBOOKKEEPER_INVITE_CODE:}
   invite-codes: ${AUTOBOOKKEEPER_INVITE_CODES:}
   ai:
     provider: ${AUTOBOOKKEEPER_AI_PROVIDER:cloud}
-    api-key: ${VISION_API_KEY:***REMOVED***}
+    api-key: ${VISION_API_KEY:}
     timeout-ms: ${AUTOBOOKKEEPER_AI_TIMEOUT_MS:30000}
     endpoint: ${VISION_API_ENDPOINT:https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions}
     model: ${VISION_MODEL:qwen3-vl-plus}
+  security:
+    session-cookie-name: ${SESSION_COOKIE_NAME:ab_session}
+    session-ttl-hours: ${SESSION_TTL_HOURS:168}
+    rate-limit-enabled: ${RATE_LIMIT_ENABLED:true}
+    rate-limit-window-seconds: ${RATE_LIMIT_WINDOW_SECONDS:300}
+    login-per-ip: ${RATE_LIMIT_LOGIN_PER_IP:30}
+    login-per-username: ${RATE_LIMIT_LOGIN_PER_USERNAME:10}
+    register-per-ip: ${RATE_LIMIT_REGISTER_PER_IP:30}
+    process-per-user: ${RATE_LIMIT_PROCESS_PER_USER:30}
+    process-per-ip: ${RATE_LIMIT_PROCESS_PER_IP:120}
   privacy:
     persist-original-image: false
     redact-logs: true

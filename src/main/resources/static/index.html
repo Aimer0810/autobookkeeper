@@ -770,7 +770,7 @@
     Chart.defaults.animation = Object.assign({}, Chart.defaults.animation, {duration: 420, easing: 'easeOutQuart'});
 
     lucide.createIcons();
-    const TI=document.getElementById('token');TI.value=localStorage.getItem('ab-tk')||'';if(TI.value&&!localStorage.getItem('ab-un')){localStorage.removeItem('ab-tk');TI.value='';}
+    const TI=document.getElementById('token');let TK=null,UN='';
     document.getElementById('monthF').value=curM();
     const CAT={'支出':['餐饮','交通','购物','住房','医疗','娱乐','生活缴费','转账','其他','未分类'],'收入':['工资','奖金','报销','退款','转账收入','其他收入']};
     const PAGE_TITLES={dashboard:'总览',monthly:'月度报告',report:'年度报告',account:'账号设置'};
@@ -826,38 +826,44 @@
         sb.classList.toggle('open',open);ov.classList.toggle('hidden',!open);
     }
     function toggleTkn(){tknShown=!tknShown;document.getElementById('tknDisp').classList.toggle('show',tknShown);document.getElementById('tknLbl').textContent=tknShown?'隐藏':'显示';}
-    async function copyTkn(){const t=localStorage.getItem('ab-tk');if(!t)return;await navigator.clipboard.writeText(t);showDN('已复制');setTimeout(hideDN,2000);}
+    async function copyTkn(){const t=TK;if(!t)return;await navigator.clipboard.writeText(t);showDN('已复制');setTimeout(hideDN,2000);}
 
     function showReg(){document.getElementById('authTitle').textContent='注册账号';document.getElementById('authSub').textContent='填写信息，创建你的账本';document.getElementById('loginPanel').classList.add('hidden');document.getElementById('regPanel').classList.remove('hidden');hideN();}
     function showLogin(){document.getElementById('authTitle').textContent='登录';document.getElementById('authSub').textContent='使用账号继续';document.getElementById('regPanel').classList.add('hidden');document.getElementById('loginPanel').classList.remove('hidden');hideN();}
     async function regAccount(){await auth('/api/auth/register',{username:document.getElementById('regUser').value,password:document.getElementById('regPass').value,inviteCode:document.getElementById('regCode').value});}
     async function loginAccount(){await auth('/api/auth/login',{username:document.getElementById('loginUsername').value,password:document.getElementById('loginPassword').value});}
-    async function auth(url,p){hideN();try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});if(!r.ok)throw new Error(r.status===400?'用户名至少3位，密码至少6位':r.status===401?'用户名或密码错误':r.status===403?'邀请码错误':r.status===409?'用户名已存在':'操作失败');const d=await r.json();localStorage.setItem('ab-tk',d.token);localStorage.setItem('ab-un',d.username);TI.value=d.token;tknShown=false;document.getElementById('tknDisp').classList.remove('show');document.getElementById('tknLbl').textContent='显示';updUI();hideN();refresh();}catch(e){showN(e.message);}}
-    function logout(){localStorage.removeItem('ab-tk');localStorage.removeItem('ab-un');TI.value='';allTx=[];resetTxState();updUI();refresh();}
-    function resetS(){localStorage.removeItem('ab-tk');localStorage.removeItem('ab-un');TI.value='';allTx=[];resetTxState();updUI();refresh();}
+    async function auth(url,p){hideN();try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});if(!r.ok)throw new Error(r.status===400?'用户名至少3位，密码至少6位':r.status===401?'用户名或密码错误':r.status===403?'邀请码错误':r.status===409?'用户名已存在':r.status===429?'操作过于频繁，请稍后再试':'操作失败');const d=await r.json();UN=d.username||'';TK=d.token||null;TI.value=TK||'';tknShown=false;document.getElementById('tknDisp').classList.remove('show');document.getElementById('tknLbl').textContent='显示';hideN();await refresh();}catch(e){showN(e.message);}}
+    async function logout(){try{await fetch('/api/auth/logout',{method:'POST'});}catch(e){}TK=null;UN='';TI.value='';allTx=[];resetTxState();await refresh();}
+    async function resetS(){TK=null;UN='';TI.value='';allTx=[];resetTxState();await refresh();}
     function updUI(){
-        const u=localStorage.getItem('ab-un')||'',t=localStorage.getItem('ab-tk')||'';
+        const u=UN||'',t=TK||'';
         ['hdrUser','sbUser','pUser'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=u||'-';});
         document.getElementById('pDisplayName').textContent=u||'-';
         document.getElementById('pTkn').textContent=t||'-';
         document.getElementById('tknDisp').textContent=t||'未获取';
-        loadProfile();
     }
-    function refresh(){const a=Boolean(localStorage.getItem('ab-tk')&&localStorage.getItem('ab-un'));document.getElementById('authPage').classList.toggle('hidden',a);document.getElementById('appShell').classList.toggle('hidden',!a);if(a){updUI();go('dashboard');loadDash();}}
+    async function refresh(){
+        let ok=false;
+        try{const r=await fetch('/api/auth/profile');if(r.ok){const d=await r.json();ok=true;UN=d.username||'';TK=d.apiToken||null;}}catch(e){}
+        if(!ok){TK=null;UN='';}
+        document.getElementById('authPage').classList.toggle('hidden',ok);
+        document.getElementById('appShell').classList.toggle('hidden',!ok);
+        if(ok){await loadProfile();updUI();go('dashboard');loadDash();}
+    }
 
     function showN(m){const el=document.getElementById('notice');el.textContent=m;el.classList.remove('hidden');}
     function hideN(){const el=document.getElementById('notice');el.textContent='';el.classList.add('hidden');}
     function showDN(m){const el=document.getElementById('dashNotice');el.textContent=m;el.classList.remove('hidden');}
     function hideDN(){const el=document.getElementById('dashNotice');el.textContent='';el.classList.add('hidden');}
 
-    async function locateTx(){const id=document.getElementById('locId').value.trim(),t=localStorage.getItem('ab-tk');if(!id){showDN('请输入交易 ID');return;}try{const i=await fetchTx(id,t);if(i.transactionDate)document.getElementById('monthF').value=i.transactionDate.slice(0,7);document.getElementById('idF').value=id;hlId=String(id);await loadDash();document.getElementById('txList').scrollIntoView({behavior:'smooth',block:'start'});showDN(`已定位 ID ${id}`);}catch(e){showDN('未找到');}}
-    async function migrate(){const t=localStorage.getItem('ab-tk'),lt=document.getElementById('legacyTkn').value;if(!t){showDN('请先登录');return;}try{const r=await fetch('/api/auth/migrate-legacy',{method:'POST',headers:{'Content-Type':'application/json','X-API-Token':t},body:JSON.stringify({legacyToken:lt})});if(!r.ok)throw new Error(r.status===403?'旧 Token 不正确':'迁移失败');const d=await r.json();showDN(`迁移完成：${d.migratedCount} 条`);loadDash();}catch(e){showDN(e.message);}}
+    async function locateTx(){const id=document.getElementById('locId').value.trim(),t=TK;if(!id){showDN('请输入交易 ID');return;}try{const i=await fetchTx(id,t);if(i.transactionDate)document.getElementById('monthF').value=i.transactionDate.slice(0,7);document.getElementById('idF').value=id;hlId=String(id);await loadDash();document.getElementById('txList').scrollIntoView({behavior:'smooth',block:'start'});showDN(`已定位 ID ${id}`);}catch(e){showDN('未找到');}}
+    async function migrate(){const lt=document.getElementById('legacyTkn').value;if(!UN){showDN('请先登录');return;}try{const r=await fetch('/api/auth/migrate-legacy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({legacyToken:lt})});if(!r.ok)throw new Error(r.status===403?'旧 Token 不正确':'迁移失败');const d=await r.json();showDN(`迁移完成：${d.migratedCount} 条`);loadDash();}catch(e){showDN(e.message);}}
 
     async function importBills(input){
         const file=input.files[0];if(!file)return;
         const n=document.getElementById('importNotice'),r=document.getElementById('importResult');
         n.classList.add('hidden');r.classList.add('hidden');
-        const t=localStorage.getItem('ab-tk');if(!t){n.textContent='请先登录';n.classList.remove('hidden');return;}
+        const t=TK;if(!UN){n.textContent='请先登录';n.classList.remove('hidden');return;}
         const fd=new FormData();fd.append('file',file);
         try{
             const resp=await fetch('/api/transactions/import',{method:'POST',headers:{'X-API-Token':t},body:fd});
@@ -874,7 +880,7 @@
     const rptColors=['#2B54D8','#1B7A4C','#94753E','#161614','#6C8DF2','#5A9C74','#B59358','#8A8A82','#2145B8','#8FC0A2'];
 
     async function loadReport(){
-        const t=localStorage.getItem('ab-tk'),h=t?{'X-API-Token':t}:{};
+        const t=TK,h=t?{'X-API-Token':t}:{};
         const year=document.getElementById('reportYear').value;
         try{
             const r=await fetch(`/api/transactions/yearly-report?year=${year}`,{headers:h});
@@ -949,7 +955,7 @@
     let monthlyCatInst=null;
 
     async function loadMonthlyReport(){
-        const t=localStorage.getItem('ab-tk'),h=t?{'X-API-Token':t}:{};
+        const t=TK,h=t?{'X-API-Token':t}:{};
         const month=document.getElementById('monthlyMonth').value||curM();
         try{
             const r=await fetch(`/api/transactions/summary?month=${month}`,{headers:h});
@@ -1004,7 +1010,7 @@
     }
 
     async function runAIAnalysis(){
-        const t=localStorage.getItem('ab-tk');if(!t)return;
+        const t=TK;if(!t)return;
         const month=document.getElementById('monthlyMonth').value||curM();
         const btn=document.getElementById('aiAnalyzeBtn');
         const content=document.getElementById('aiAnalysisContent');
@@ -1029,7 +1035,7 @@
     }
 
     async function exportCsv(){
-        const t=localStorage.getItem('ab-tk');if(!t)return;
+        const t=TK;if(!t)return;
         const m=selM();
         try{
             const r=await fetch(`/api/transactions/export?month=${m}`,{headers:{'X-API-Token':t}});
@@ -1049,7 +1055,7 @@
     const chartColors={income:'#1B7A4C',expense:'#1E1E1B',incomeFill:'rgba(27,122,76,.08)',expenseFill:'rgba(30,30,27,.05)',cats:rptColors};
 
     async function loadCharts(){
-        const t=localStorage.getItem('ab-tk'),h=t?{'X-API-Token':t}:{};
+        const t=TK,h=t?{'X-API-Token':t}:{};
         try{
             const r=await fetch('/api/transactions/trend?months=6',{headers:h});
             if(!r.ok)return;
@@ -1090,7 +1096,7 @@
     }
 
     async function loadSum(){
-        const h={};const t=localStorage.getItem('ab-tk');if(t)h['X-API-Token']=t;
+        const h={};const t=TK;if(t)h['X-API-Token']=t;
         const c=document.getElementById('summary');document.getElementById('monthLbl').textContent=selM();
         try{
             const r=await fetch(`/api/transactions/summary?month=${selM()}`,{headers:h});
@@ -1113,7 +1119,7 @@
     }
 
     async function loadTx(){
-        const h={};const t=localStorage.getItem('ab-tk');if(t)h['X-API-Token']=t;
+        const h={};const t=TK;if(t)h['X-API-Token']=t;
         try{
             const r=await fetch(`/api/transactions?month=${selM()}&page=0&size=100`,{headers:h});
             if(r.status===401){resetS();throw new Error('登录已失效');}
@@ -1169,23 +1175,23 @@
         freshIds.clear();
     }
 
-    async function markDone(id){try{const t=localStorage.getItem('ab-tk'),i=await fetchTx(id,t);await fetch(`/api/transactions/${id}`,{method:'PATCH',headers:{'Content-Type':'application/json',...(t?{'X-API-Token':t}:{})},body:JSON.stringify({transactionDate:i.transactionDate,amount:i.amount,merchant:i.merchant,type:i.type||'支出',category:i.category,status:'PROCESSED'})});loadDash();}catch(e){showDN('操作失败');}}
-    async function quickCat(id,cat){try{const t=localStorage.getItem('ab-tk'),i=await fetchTx(id,t);await fetch(`/api/transactions/${id}`,{method:'PATCH',headers:{'Content-Type':'application/json',...(t?{'X-API-Token':t}:{})},body:JSON.stringify({transactionDate:i.transactionDate,amount:i.amount,merchant:i.merchant,type:i.type||'支出',category:cat,status:i.status})});hideDN();loadDash();}catch(e){showDN('保存失败');}}
-    async function editTx(id){try{const t=localStorage.getItem('ab-tk'),i=await fetchTx(id,t);editId=id;document.getElementById('eDate').value=i.transactionDate||'';document.getElementById('eAmt').value=i.amount||'';document.getElementById('eMerch').value=i.merchant||'';document.getElementById('eType').value=i.type||'支出';updECat(i.category||'其他');document.getElementById('eStat').value=i.status||'NEEDS_REVIEW';const bd=document.getElementById('editBg');bd.classList.remove('hidden');bd.classList.add('flex');}catch(e){showDN(e.message);}}
+    async function markDone(id){try{const t=TK,i=await fetchTx(id,t);await fetch(`/api/transactions/${id}`,{method:'PATCH',headers:{'Content-Type':'application/json',...(t?{'X-API-Token':t}:{})},body:JSON.stringify({transactionDate:i.transactionDate,amount:i.amount,merchant:i.merchant,type:i.type||'支出',category:i.category,status:'PROCESSED'})});loadDash();}catch(e){showDN('操作失败');}}
+    async function quickCat(id,cat){try{const t=TK,i=await fetchTx(id,t);await fetch(`/api/transactions/${id}`,{method:'PATCH',headers:{'Content-Type':'application/json',...(t?{'X-API-Token':t}:{})},body:JSON.stringify({transactionDate:i.transactionDate,amount:i.amount,merchant:i.merchant,type:i.type||'支出',category:cat,status:i.status})});hideDN();loadDash();}catch(e){showDN('保存失败');}}
+    async function editTx(id){try{const t=TK,i=await fetchTx(id,t);editId=id;document.getElementById('eDate').value=i.transactionDate||'';document.getElementById('eAmt').value=i.amount||'';document.getElementById('eMerch').value=i.merchant||'';document.getElementById('eType').value=i.type||'支出';updECat(i.category||'其他');document.getElementById('eStat').value=i.status||'NEEDS_REVIEW';const bd=document.getElementById('editBg');bd.classList.remove('hidden');bd.classList.add('flex');}catch(e){showDN(e.message);}}
     function closeEd(){editId=null;const bd=document.getElementById('editBg');bd.classList.add('hidden');bd.classList.remove('flex');}
-    async function showDet(id){try{const t=localStorage.getItem('ab-tk'),i=await fetchTx(id,t);document.getElementById('dRaw').textContent=i.rawText||'无';document.getElementById('dJson').textContent=fmJson(i.structuredJson);const bd=document.getElementById('detBg');bd.classList.remove('hidden');bd.classList.add('flex');}catch(e){showDN(e.message);}}
+    async function showDet(id){try{const t=TK,i=await fetchTx(id,t);document.getElementById('dRaw').textContent=i.rawText||'无';document.getElementById('dJson').textContent=fmJson(i.structuredJson);const bd=document.getElementById('detBg');bd.classList.remove('hidden');bd.classList.add('flex');}catch(e){showDN(e.message);}}
     function closeDet(){const bd=document.getElementById('detBg');bd.classList.add('hidden');bd.classList.remove('flex');}
-    async function saveTx(){if(!editId)return;const t=localStorage.getItem('ab-tk');try{await fetch(`/api/transactions/${editId}`,{method:'PATCH',headers:{'Content-Type':'application/json',...(t?{'X-API-Token':t}:{})},body:JSON.stringify({transactionDate:e2n(document.getElementById('eDate').value),amount:e2n(document.getElementById('eAmt').value),merchant:e2n(document.getElementById('eMerch').value),type:e2n(document.getElementById('eType').value),category:e2n(document.getElementById('eCat').value),status:e2n(document.getElementById('eStat').value)})});closeEd();hideDN();loadDash();}catch(e){showDN('保存失败');}}
-    async function delTx(id){if(!confirm('确认删除？'))return;const t=localStorage.getItem('ab-tk');await fetch(`/api/transactions/${id}`,{method:'DELETE',headers:t?{'X-API-Token':t}:{}});loadDash();}
+    async function saveTx(){if(!editId)return;const t=TK;try{await fetch(`/api/transactions/${editId}`,{method:'PATCH',headers:{'Content-Type':'application/json',...(t?{'X-API-Token':t}:{})},body:JSON.stringify({transactionDate:e2n(document.getElementById('eDate').value),amount:e2n(document.getElementById('eAmt').value),merchant:e2n(document.getElementById('eMerch').value),type:e2n(document.getElementById('eType').value),category:e2n(document.getElementById('eCat').value),status:e2n(document.getElementById('eStat').value)})});closeEd();hideDN();loadDash();}catch(e){showDN('保存失败');}}
+    async function delTx(id){if(!confirm('确认删除？'))return;const t=TK;await fetch(`/api/transactions/${id}`,{method:'DELETE',headers:t?{'X-API-Token':t}:{}});loadDash();}
     async function fetchTx(id,t){const r=await fetch(`/api/transactions/${id}`,{headers:t?{'X-API-Token':t}:{}});if(!r.ok)throw new Error('失败');return r.json();}
 
     async function loadAcct(){await loadProfile();}
     async function loadProfile(){
-        const t=localStorage.getItem('ab-tk');if(!t)return;
         try{
-            const r=await fetch('/api/auth/profile',{headers:{'X-API-Token':t}});
+            const r=await fetch('/api/auth/profile');
             if(!r.ok)return;
             const d=await r.json();
+            UN=d.username||UN;TK=d.apiToken||TK;TI.value=TK||'';
             document.getElementById('pUser').textContent=d.username||'-';
             document.getElementById('pKey').textContent=d.ownerKey||'-';
             document.getElementById('pTkn').textContent=d.apiToken||'-';
@@ -1206,11 +1212,10 @@
         const reader=new FileReader();
         reader.onload=async function(e){
             const base64=e.target.result;
-            const t=localStorage.getItem('ab-tk');
             try{
-                const r=await fetch('/api/auth/avatar',{method:'POST',headers:{'Content-Type':'application/json','X-API-Token':t},body:JSON.stringify({avatarData:base64})});
+                const r=await fetch('/api/auth/avatar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({avatarData:base64})});
                 if(!r.ok)throw new Error('上传失败');
-                setAvatar(base64,localStorage.getItem('ab-un'));
+                setAvatar(base64,UN);
                 showANotice('头像已更新');
                 setTimeout(()=>{document.getElementById('avatarNotice').classList.add('hidden');},2000);
             }catch(err){showANotice('上传失败');}
@@ -1219,7 +1224,7 @@
         input.value='';
     }
     function showANotice(m){const el=document.getElementById('avatarNotice');el.textContent=m;el.classList.remove('hidden');}
-    async function chgPw(){const cp=document.getElementById('curPw').value,np=document.getElementById('newPw').value,cf=document.getElementById('cfmPw').value,n=document.getElementById('pwN'),s=document.getElementById('pwS');n.classList.add('hidden');s.classList.add('hidden');if(!cp||!np){n.textContent='请填写密码';n.classList.remove('hidden');return;}if(np.length<6){n.textContent='至少 6 位';n.classList.remove('hidden');return;}if(np!==cf){n.textContent='两次不一致';n.classList.remove('hidden');return;}const t=localStorage.getItem('ab-tk');try{const r=await fetch('/api/auth/change-password',{method:'POST',headers:{'Content-Type':'application/json','X-API-Token':t},body:JSON.stringify({currentPassword:cp,newPassword:np})});if(r.status===401){n.textContent='当前密码错误';n.classList.remove('hidden');return;}if(!r.ok){n.textContent='修改失败';n.classList.remove('hidden');return;}s.textContent='修改成功';s.classList.remove('hidden');document.getElementById('curPw').value='';document.getElementById('newPw').value='';document.getElementById('cfmPw').value='';}catch(e){n.textContent='网络错误';n.classList.remove('hidden');}}
+    async function chgPw(){const cp=document.getElementById('curPw').value,np=document.getElementById('newPw').value,cf=document.getElementById('cfmPw').value,n=document.getElementById('pwN'),s=document.getElementById('pwS');n.classList.add('hidden');s.classList.add('hidden');if(!cp||!np){n.textContent='请填写密码';n.classList.remove('hidden');return;}if(np.length<6){n.textContent='至少 6 位';n.classList.remove('hidden');return;}if(np!==cf){n.textContent='两次不一致';n.classList.remove('hidden');return;}try{const r=await fetch('/api/auth/change-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({currentPassword:cp,newPassword:np})});if(r.status===401){n.textContent='当前密码错误';n.classList.remove('hidden');return;}if(!r.ok){n.textContent='修改失败';n.classList.remove('hidden');return;}document.getElementById('curPw').value='';document.getElementById('newPw').value='';document.getElementById('cfmPw').value='';await refresh();showN('密码已修改，请重新登录');}catch(e){n.textContent='网络错误';n.classList.remove('hidden');}}
 
     function esc(v){return String(v||'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));}
     function e2n(v){return v===''?null:v;}

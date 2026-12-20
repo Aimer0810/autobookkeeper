@@ -11,6 +11,10 @@ if ([string]::IsNullOrWhiteSpace($env:VISION_API_KEY)) {
     throw 'VISION_API_KEY is required. Example: $env:VISION_API_KEY="your-dashscope-api-key"'
 }
 
+if ([string]::IsNullOrWhiteSpace($env:AUTOBOOKKEEPER_INVITE_CODE)) {
+    throw 'AUTOBOOKKEEPER_INVITE_CODE is required. Example: $env:AUTOBOOKKEEPER_INVITE_CODE="your-invite-code"'
+}
+
 if (-not (Test-Path $jarPath)) {
     throw "Jar not found: $jarPath. Run: mvn package `"-DskipTests`""
 }
@@ -25,6 +29,7 @@ Write-Output "Endpoint: $endpoint"
 Write-Output "Model: $model"
 Write-Output "TimeoutMs: $timeoutMs"
 Write-Output 'API token: configured'
+Write-Output 'Invite code: configured'
 Write-Output 'Vision API key: configured'
 
 & java -jar $jarPath `
@@ -34,4 +39,5 @@ Write-Output 'Vision API key: configured'
     "--autobookkeeper.ai.endpoint=$endpoint" `
     "--autobookkeeper.ai.model=$model" `
     "--autobookkeeper.ai.timeout-ms=$timeoutMs" `
-    "--autobookkeeper.ai.api-key=$env:VISION_API_KEY"
+    "--autobookkeeper.ai.api-key=$env:VISION_API_KEY" `
+    "--autobookkeeper.invite-code=$env:AUTOBOOKKEEPER_INVITE_CODE"

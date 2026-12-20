@@ -22,13 +22,18 @@ public class AuthService {
     private final AppUserRepository appUserRepository;
     private final TransactionRepository transactionRepository;
     private final AutoBookkeeperProperties properties;
+    private final SessionService sessionService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private final SecureRandom secureRandom = new SecureRandom();
 
-    public AuthService(AppUserRepository appUserRepository, TransactionRepository transactionRepository, AutoBookkeeperProperties properties) {
+    public AuthService(AppUserRepository appUserRepository,
+                       TransactionRepository transactionRepository,
+                       AutoBookkeeperProperties properties,
+                       SessionService sessionService) {
         this.appUserRepository = appUserRepository;
         this.transactionRepository = transactionRepository;
         this.properties = properties;
+        this.sessionService = sessionService;
     }
 
     public AppUser register(String username, String password, String inviteCode) {
@@ -63,44 +68,52 @@ public class AuthService {
     }
 
     @Transactional
-    public int migrateLegacyTransactions(String currentApiToken, String legacyToken) {
-        AppUser user = appUserRepository.findByApiToken(currentApiToken)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Registered account token is required"));
+    public int migrateLegacyTransactions(Long userId, String legacyToken) {
+        requireUser(userId);
         String configuredLegacyToken = properties.apiToken();
         if (configuredLegacyToken == null || configuredLegacyToken.isBlank() || !configuredLegacyToken.equals(legacyToken)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Invalid legacy token");
         }
-        return transactionRepository.migrateLegacyTransactionsToOwner(user.getOwnerKey());
+        return transactionRepository.migrateLegacyTransactionsToOwner(requireUser(userId).getOwnerKey());
     }
 
-    public void changePassword(String apiToken, String currentPassword, String newPassword) {
-        AppUser user = appUserRepository.findByApiToken(apiToken)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid token"));
+    @Transactional
+    public void changePassword(Long userId, String currentPassword, String newPassword) {
+        AppUser user = requireUser(userId);
         if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Current password is incorrect");
         }
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         appUserRepository.save(user);
+        // Every existing web session becomes invalid after a password change.
+        sessionService.revokeAllForUser(userId);
     }
 
-    public AppUser getProfile(String apiToken) {
-        return appUserRepository.findByApiToken(apiToken)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid token"));
+    public AppUser getProfile(Long userId) {
+        return requireUser(userId);
     }
 
-    public void updateAvatar(String apiToken, String avatarData) {
-        AppUser user = appUserRepository.findByApiToken(apiToken)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid token"));
+    @Transactional
+    public void updateAvatar(Long userId, String avatarData) {
+        AppUser user = requireUser(userId);
         user.setAvatarData(avatarData);
         appUserRepository.save(user);
     }
 
-    public String regenerateToken(String apiToken) {
-        AppUser user = appUserRepository.findByApiToken(apiToken)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid token"));
+    @Transactional
+    public String regenerateToken(Long userId) {
+        AppUser user = requireUser(userId);
         user.setApiToken(uniqueToken());
         appUserRepository.save(user);
         return user.getApiToken();
+    }
+
+    private AppUser requireUser(Long userId) {
+        if (userId == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Registered account required");
+        }
+        return appUserRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid token"));
     }
 
     private String normalizeUsername(String username) {

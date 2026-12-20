@@ -16,6 +16,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @TestPropertySource(properties = {
         "spring.profiles.active=local",
         "autobookkeeper.version=0.1.0-test",
+        "autobookkeeper.api-token=test-token",
+        "autobookkeeper.invite-code=test-invite",
         "autobookkeeper.ai.api-key=test-key",
         "autobookkeeper.ai.endpoint=https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
         "autobookkeeper.ai.model=qwen3-vl-flash",

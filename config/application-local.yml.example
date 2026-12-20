@@ -1,0 +1,11 @@
+# Copy to config/application-local.yml (git-ignored) for local development.
+# Spring Boot loads ./config/application-<profile>.yml automatically.
+# In production inject these as environment variables instead.
+autobookkeeper:
+  api-token: replace-with-a-long-random-token
+  invite-code: replace-with-a-long-random-invite-code
+  ai:
+    provider: cloud
+    api-key: replace-with-your-vision-api-key
+    endpoint: https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
+    model: qwen3-vl-plus

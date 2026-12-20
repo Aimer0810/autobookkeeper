@@ -22,6 +22,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @TestPropertySource(properties = {
         "autobookkeeper.api-token=test-token",
         "autobookkeeper.user-tokens=alice:alice-token,bob:bob-token",
+        "autobookkeeper.invite-code=test-invite",
+        "autobookkeeper.ai.api-key=test-key",
         "spring.datasource.url=jdbc:h2:mem:process-controller-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE"
 })
 class ProcessControllerTest {

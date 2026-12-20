@@ -1,30 +1,63 @@
 package com.autobookkeeper.security;
 
+import com.autobookkeeper.config.SecurityProperties;
+import com.autobookkeeper.user.AppUser;
+import com.autobookkeeper.user.AppUserRepository;
+import com.autobookkeeper.user.SessionService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.Optional;
 
+/**
+ * Dual-track authentication:
+ * <ul>
+ *     <li>Device / programmatic access: {@code X-API-Token} header (iPhone Shortcuts).</li>
+ *     <li>Web UI: HttpOnly session cookie backed by a revocable server-side session.</li>
+ * </ul>
+ */
 @Component
+@Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class ApiTokenFilter extends OncePerRequestFilter {
 
     public static final String AUTHENTICATED_USER_ATTRIBUTE = "authenticatedUser";
     private static final String PROCESS_PATH = "/api/process";
     private static final String TRANSACTIONS_PATH_PREFIX = "/api/transactions";
+    private static final List<String> PROTECTED_AUTH_PATHS = List.of(
+            "/api/auth/profile",
+            "/api/auth/avatar",
+            "/api/auth/change-password",
+            "/api/auth/token/rotate",
+            "/api/auth/migrate-legacy"
+    );
 
     private final UserTokenResolver userTokenResolver;
+    private final SessionService sessionService;
+    private final AppUserRepository appUserRepository;
+    private final SecurityProperties securityProperties;
 
-    public ApiTokenFilter(UserTokenResolver userTokenResolver) {
+    public ApiTokenFilter(UserTokenResolver userTokenResolver,
+                          SessionService sessionService,
+                          AppUserRepository appUserRepository,
+                          SecurityProperties securityProperties) {
         this.userTokenResolver = userTokenResolver;
+        this.sessionService = sessionService;
+        this.appUserRepository = appUserRepository;
+        this.securityProperties = securityProperties;
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-        if (!requiresToken(request)) {
+        if (!requiresAuth(request)) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -34,22 +67,52 @@ public class ApiTokenFilter extends OncePerRequestFilter {
             return;
         }
 
-        String providedToken = request.getHeader("X-API-Token");
-        AuthenticatedUser authenticatedUser = userTokenResolver.resolve(providedToken).orElse(null);
-        if (authenticatedUser == null) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.setContentType("application/json;charset=UTF-8");
-            response.getWriter().write("{\"error\":\"Unauthorized\"}");
+        String headerToken = request.getHeader("X-API-Token");
+        if (StringUtils.hasText(headerToken)) {
+            AuthenticatedUser authenticatedUser = userTokenResolver.resolve(headerToken).orElse(null);
+            if (authenticatedUser == null) {
+                unauthorized(response);
+                return;
+            }
+            request.setAttribute(AUTHENTICATED_USER_ATTRIBUTE, authenticatedUser);
+            filterChain.doFilter(request, response);
             return;
         }
 
-        request.setAttribute(AUTHENTICATED_USER_ATTRIBUTE, authenticatedUser);
-        filterChain.doFilter(request, response);
+        String cookieName = securityProperties.sessionCookieName();
+        String rawSessionToken = SessionCookies.read(request, cookieName);
+        if (StringUtils.hasText(rawSessionToken)) {
+            Optional<SessionService.ResolvedSession> resolved = sessionService.resolve(rawSessionToken);
+            if (resolved.isPresent()) {
+                Optional<AppUser> user = appUserRepository.findById(resolved.get().session().getUserId());
+                if (user.isPresent()) {
+                    request.setAttribute(AUTHENTICATED_USER_ATTRIBUTE, new AuthenticatedUser(user.get().getOwnerKey(), user.get().getId()));
+                    filterChain.doFilter(request, response);
+                    if (resolved.get().renewed()) {
+                        SessionCookies.write(request, response, cookieName, rawSessionToken, sessionService.ttlSeconds());
+                    }
+                    return;
+                }
+            }
+        }
+
+        unauthorized(response);
     }
 
-    private boolean requiresToken(HttpServletRequest request) {
+    private void unauthorized(HttpServletResponse response) throws IOException {
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write("{\"error\":\"Unauthorized\"}");
+    }
+
+    private boolean requiresAuth(HttpServletRequest request) {
         String path = request.getRequestURI();
-        return ("POST".equalsIgnoreCase(request.getMethod()) && PROCESS_PATH.equals(path))
-                || path.startsWith(TRANSACTIONS_PATH_PREFIX);
+        if (path.startsWith(TRANSACTIONS_PATH_PREFIX)) {
+            return true;
+        }
+        if ("POST".equalsIgnoreCase(request.getMethod()) && PROCESS_PATH.equals(path)) {
+            return true;
+        }
+        return PROTECTED_AUTH_PATHS.contains(path);
     }
 }
