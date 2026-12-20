@@ -57,6 +57,10 @@ public class Transaction {
     @Column(nullable = false)
     private Instant createdAt;
 
+    /** SHA-256 of the uploaded screenshot bytes, used for idempotent processing. */
+    @Column(name = "image_hash", length = 64)
+    private String imageHash;
+
     protected Transaction() {
     }
 
@@ -129,6 +133,14 @@ public class Transaction {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public String getImageHash() {
+        return imageHash;
+    }
+
+    public void attachImageHash(String imageHash) {
+        this.imageHash = imageHash;
     }
 
     public void assignOwner(String ownerKey) {

@@ -113,6 +113,13 @@ public class ApiTokenFilter extends OncePerRequestFilter {
         if ("POST".equalsIgnoreCase(request.getMethod()) && PROCESS_PATH.equals(path)) {
             return true;
         }
-        return PROTECTED_AUTH_PATHS.contains(path);
+        if (PROTECTED_AUTH_PATHS.contains(path)) {
+            return true;
+        }
+        // API docs and sensitive actuator endpoints require a session or device token.
+        if (path.startsWith("/swagger-ui") || path.startsWith("/v3/api-docs")) {
+            return true;
+        }
+        return path.startsWith("/actuator") && !"/actuator/health".equals(path);
     }
 }

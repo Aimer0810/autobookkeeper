@@ -74,6 +74,7 @@ export interface Profile {
 export interface ImportResult {
   status: 'ok' | 'error'
   imported?: number
+  skipped?: number
   total?: number
   message?: string
 }

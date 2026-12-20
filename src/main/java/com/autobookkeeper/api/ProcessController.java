@@ -1,16 +1,13 @@
 package com.autobookkeeper.api;
 
-import com.autobookkeeper.accounting.AccountingEngine;
-import com.autobookkeeper.ai.AIService;
 import com.autobookkeeper.api.dto.ProcessImageRequest;
 import com.autobookkeeper.api.dto.ProcessImageResponse;
-import com.autobookkeeper.domain.Bill;
 import com.autobookkeeper.domain.ProcessingStatus;
 import com.autobookkeeper.domain.Transaction;
-import com.autobookkeeper.repository.TransactionRepository;
 import com.autobookkeeper.security.AuthenticatedUser;
-import jakarta.validation.Valid;
+import com.autobookkeeper.service.ProcessService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -24,14 +21,10 @@ import java.util.Base64;
 @RequestMapping("/api")
 public class ProcessController {
 
-    private final AIService aiService;
-    private final AccountingEngine accountingEngine;
-    private final TransactionRepository transactionRepository;
+    private final ProcessService processService;
 
-    public ProcessController(AIService aiService, AccountingEngine accountingEngine, TransactionRepository transactionRepository) {
-        this.aiService = aiService;
-        this.accountingEngine = accountingEngine;
-        this.transactionRepository = transactionRepository;
+    public ProcessController(ProcessService processService) {
+        this.processService = processService;
     }
 
     @PostMapping("/process")
@@ -42,10 +35,9 @@ public class ProcessController {
         } catch (IllegalArgumentException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "imageBase64 must be valid Base64");
         }
-        Bill bill = aiService.extractBillFromImage(imageData);
-        Transaction transactionToSave = accountingEngine.createTransaction(bill, request.source());
-        transactionToSave.assignOwner(AuthenticatedUser.fromRequest(httpRequest).ownerKey());
-        Transaction transaction = transactionRepository.save(transactionToSave);
+        String ownerKey = AuthenticatedUser.fromRequest(httpRequest).ownerKey();
+        Transaction transaction = processService.process(imageData, ownerKey, request.source());
+        boolean needsReview = transaction.getStatus() == ProcessingStatus.NEEDS_REVIEW;
         return new ProcessImageResponse(
                 transaction.getId(),
                 transaction.getTransactionDate(),
@@ -54,8 +46,8 @@ public class ProcessController {
                 transaction.getAmount(),
                 transaction.getCategory(),
                 transaction.getConfidence(),
-                transaction.getStatus() == ProcessingStatus.NEEDS_REVIEW,
-                bill.needsReview() ? bill.rawText() : ""
+                needsReview,
+                needsReview ? transaction.getRawText() : ""
         );
     }
 

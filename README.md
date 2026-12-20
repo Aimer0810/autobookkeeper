@@ -9,6 +9,9 @@ AutoBookkeeper 是一个面向 iPhone 日常使用的智能截图记账助手。
 - 鉴权：Web 端 HttpOnly 会话 Cookie + 设备端 `X-API-Token`（iPhone 快捷指令），登录与识别接口限流
 - 识别：OpenAI 兼容多模态接口（默认硅基流动 `Qwen/Qwen3-VL-30B-A3B-Instruct`，可切换任意兼容服务商），失败自动降级到 OCR / 待复核
 - 部署：前端构建产物打进 Spring Boot jar，由同一进程静态托管（SPA 路由刷新回退到 `index.html`）
+- 数据层：Flyway 版本化迁移（`src/main/resources/db/migration`），Hibernate `ddl-auto: validate`，`transactions(owner_key, transaction_date)` 复合索引
+- 可观测：Spring Boot Actuator（`/actuator/health` 公开，`/actuator/metrics`、`/actuator/info` 需鉴权），`/api/health` 返回真实 git commit 与构建时间
+- 文档与质量：springdoc OpenAPI（`/v3/api-docs`、`/swagger-ui/index.html`，需登录或设备 Token 访问），JaCoCo 行覆盖率门禁 ≥ 60%
 
 ## 推荐架构
 
@@ -152,6 +155,29 @@ DATABASE_PASSWORD=your-password
 VISION_API_ENDPOINT=https://api.siliconflow.cn/v1/chat/completions
 VISION_MODEL=Qwen/Qwen3-VL-30B-A3B-Instruct
 ```
+
+### 数据库迁移
+
+schema 由 Flyway 管理，启动时自动执行 `db/migration` 下尚未应用的脚本：
+
+- `V1__baseline_schema.sql`：基线建表（`CREATE TABLE IF NOT EXISTS`，兼容已有库与全新库）
+- `V2__indexes_and_image_hash.sql`：新增 `transactions.image_hash` 与复合索引/唯一索引
+
+已有数据库首次升级时会自动建立基线（`baseline-version: 0`）后顺序执行 V1、V2；升级前请先备份数据库。执行计划验证见 `docs/perf/explain-indexes.txt`。
+
+### 幂等与重试
+
+- `POST /api/process` 对截图字节做 SHA-256；同一用户重复提交同一截图会直接返回已有账目，不再调用视觉模型（唯一索引 `uk_transactions_owner_image_hash` 兜底并发）。
+- 账单导入按（日期 + 金额 + 商户）去重，响应新增 `skipped` 字段：`{"status":"ok","imported":3,"skipped":2,"total":5}`。
+- 视觉 API 对传输错误、HTTP 429、5xx 做指数退避重试（默认最多重试 2 次、基础间隔 400ms，可用 `AUTOBOOKKEEPER_AI_MAX_RETRIES` / `AUTOBOOKKEEPER_AI_RETRY_DELAY_MS` 调整）；重试耗尽仍失败则降级为待复核记录。
+
+### 测试与覆盖率
+
+```shell
+mvn clean verify
+```
+
+执行后端单元/接口测试、JaCoCo 报告（`target/site/jacoco/index.html`）与行覆盖率 ≥ 60% 门禁；当前基线约 90%（1284/1430 行）。
 
 ## Docker 部署
 

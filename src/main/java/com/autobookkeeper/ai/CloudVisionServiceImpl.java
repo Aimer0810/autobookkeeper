@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -29,6 +30,8 @@ public class CloudVisionServiceImpl implements AIService {
     private static final String DEFAULT_ENDPOINT = "https://api.siliconflow.cn/v1/chat/completions";
     private static final String DEFAULT_MODEL = "Qwen/Qwen3-VL-30B-A3B-Instruct";
     private static final int DEFAULT_TIMEOUT_MS = 30000;
+    private static final int DEFAULT_MAX_RETRIES = 2;
+    private static final long DEFAULT_RETRY_BASE_DELAY_MS = 400L;
     private static final String UNCONFIGURED_KEY_PLACEHOLDER = "{{API_KEY}}";
 
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -37,6 +40,8 @@ public class CloudVisionServiceImpl implements AIService {
     private final String apiKey;
     private final String model;
     private final int timeoutMs;
+    private final int maxRetries;
+    private final long retryBaseDelayMs;
 
     @Autowired
     public CloudVisionServiceImpl(AutoBookkeeperProperties properties, Environment environment) {
@@ -44,19 +49,28 @@ public class CloudVisionServiceImpl implements AIService {
                 URI.create(environment.getProperty("autobookkeeper.ai.endpoint", resolveEndpoint(properties))),
                 environment.getProperty("autobookkeeper.ai.api-key", resolveApiKey(properties)),
                 environment.getProperty("autobookkeeper.ai.model", resolveModel(properties)),
-                environment.getProperty("autobookkeeper.ai.timeout-ms", Integer.class, resolveTimeoutMs(properties))
+                environment.getProperty("autobookkeeper.ai.timeout-ms", Integer.class, resolveTimeoutMs(properties)),
+                environment.getProperty("autobookkeeper.ai.max-retries", Integer.class, DEFAULT_MAX_RETRIES),
+                environment.getProperty("autobookkeeper.ai.retry-base-delay-ms", Long.class, DEFAULT_RETRY_BASE_DELAY_MS)
         );
     }
 
     public CloudVisionServiceImpl(AutoBookkeeperProperties properties, URI endpoint) {
-        this(endpoint, resolveApiKey(properties), resolveModel(properties), resolveTimeoutMs(properties));
+        this(endpoint, resolveApiKey(properties), resolveModel(properties), resolveTimeoutMs(properties),
+                DEFAULT_MAX_RETRIES, DEFAULT_RETRY_BASE_DELAY_MS);
     }
 
     CloudVisionServiceImpl(URI endpoint, String apiKey, String model, int timeoutMs) {
+        this(endpoint, apiKey, model, timeoutMs, DEFAULT_MAX_RETRIES, DEFAULT_RETRY_BASE_DELAY_MS);
+    }
+
+    CloudVisionServiceImpl(URI endpoint, String apiKey, String model, int timeoutMs, int maxRetries, long retryBaseDelayMs) {
         this.endpoint = endpoint;
         this.apiKey = apiKey;
         this.model = model;
         this.timeoutMs = timeoutMs;
+        this.maxRetries = Math.max(0, maxRetries);
+        this.retryBaseDelayMs = Math.max(0L, retryBaseDelayMs);
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofMillis(timeoutMs))
                 .build();
@@ -71,9 +85,9 @@ public class CloudVisionServiceImpl implements AIService {
             );
         }
         try {
-            Bill bill = requestBill(httpClient, apiKey, imageData, false);
+            Bill bill = requestBillWithRetry(httpClient, apiKey, imageData, false);
             if (shouldRetryWithStrictPrompt(bill)) {
-                Bill strictBill = requestBill(httpClient, apiKey, imageData, true);
+                Bill strictBill = requestBillWithRetry(httpClient, apiKey, imageData, true);
                 if (!shouldRetryWithStrictPrompt(strictBill) || strictBill.confidence() >= bill.confidence()) {
                     return strictBill;
                 }
@@ -136,6 +150,44 @@ public class CloudVisionServiceImpl implements AIService {
         }
     }
 
+    private static final class RetryableVisionException extends IOException {
+        private RetryableVisionException(String message) {
+            super(message);
+        }
+    }
+
+    /**
+     * Calls the vision endpoint with exponential backoff for retryable failures
+     * (transport errors, HTTP 429 and HTTP 5xx). Non-retryable 4xx responses are
+     * converted into a review bill immediately.
+     */
+    private Bill requestBillWithRetry(HttpClient client, String apiKey, byte[] imageData, boolean strictReview) throws Exception {
+        int attempts = maxRetries + 1;
+        Exception lastError = null;
+        for (int attempt = 1; attempt <= attempts; attempt++) {
+            try {
+                return requestBill(client, apiKey, imageData, strictReview);
+            } catch (IOException exception) {
+                lastError = exception;
+                if (attempt >= attempts) {
+                    break;
+                }
+                long delayMs = retryBaseDelayMs * (1L << Math.min(attempt - 1, 10));
+                logger.warn("Cloud vision API attempt {}/{} failed ({}), retrying in {} ms",
+                        attempt, attempts, exception.getMessage(), delayMs);
+                if (delayMs > 0) {
+                    try {
+                        Thread.sleep(delayMs);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        throw interrupted;
+                    }
+                }
+            }
+        }
+        throw lastError == null ? new IOException("Vision API call failed") : lastError;
+    }
+
     private Bill requestBill(HttpClient client, String apiKey, byte[] imageData, boolean strictReview) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(endpoint)
                 .timeout(Duration.ofMillis(timeoutMs))
@@ -144,9 +196,14 @@ public class CloudVisionServiceImpl implements AIService {
                 .POST(HttpRequest.BodyPublishers.ofString(buildVisionRequest(imageData, strictReview)))
                 .build();
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            logger.warn("Cloud vision API returned status {} for endpoint {} model {} bodySnippet {}", response.statusCode(), endpoint, model, abbreviate(response.body()));
-            return reviewBill("云端视觉 API 返回非成功状态：" + response.statusCode(), "{\"provider\":\"cloud\",\"status\":" + response.statusCode() + "}");
+        int status = response.statusCode();
+        if (status == 429 || status >= 500) {
+            logger.warn("Cloud vision API returned retryable status {} for endpoint {} model {} bodySnippet {}", status, endpoint, model, abbreviate(response.body()));
+            throw new RetryableVisionException("cloud vision API HTTP " + status);
+        }
+        if (status < 200 || status >= 300) {
+            logger.warn("Cloud vision API returned status {} for endpoint {} model {} bodySnippet {}", status, endpoint, model, abbreviate(response.body()));
+            return reviewBill("云端视觉 API 返回非成功状态：" + status, "{\"provider\":\"cloud\",\"status\":" + status + "}");
         }
         return parseBillJson(extractContent(response.body()));
     }

@@ -391,7 +391,7 @@ async function onImportFile(event: Event) {
     if (data.status === 'error') {
       importNotice.value = data.message || '导入失败'
     } else {
-      importResult.value = `导入成功：${data.imported} 条（共 ${data.total} 条）`
+      importResult.value = `导入成功：${data.imported} 条（共 ${data.total} 条${data.skipped ? `，跳过重复 ${data.skipped} 条` : ''}）`
       await loadAll()
     }
   } catch (e) {

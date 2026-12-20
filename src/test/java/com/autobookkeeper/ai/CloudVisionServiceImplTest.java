@@ -220,4 +220,96 @@ class CloudVisionServiceImplTest {
             server.stop(0);
         }
     }
+
+    @Test
+    void retriesServerErrorsWithBackoffThenSucceeds() throws Exception {
+        AtomicInteger attempts = new AtomicInteger();
+        HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
+        server.createContext("/v1/chat/completions", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            int call = attempts.incrementAndGet();
+            byte[] response;
+            int status;
+            if (call == 1) {
+                status = 500;
+                response = "server error".getBytes(StandardCharsets.UTF_8);
+            } else {
+                status = 200;
+                response = """
+                        {"choices":[{"message":{"content":"{\\"date\\":\\"2026-05-25\\",\\"amount\\":\\"12.80\\",\\"merchant\\":\\"麦当劳\\",\\"category\\":\\"餐饮\\",\\"confidence\\":0.91,\\"rawText\\":\\"麦当劳 12.80\\"}"}}]}
+                        """.getBytes(StandardCharsets.UTF_8);
+            }
+            exchange.sendResponseHeaders(status, response.length);
+            exchange.getResponseBody().write(response);
+            exchange.close();
+        });
+        server.start();
+        try {
+            URI endpoint = URI.create("http://localhost:" + server.getAddress().getPort() + "/v1/chat/completions");
+            CloudVisionServiceImpl service = new CloudVisionServiceImpl(endpoint, "test-key", "test-model", 2500, 2, 1L);
+
+            Bill bill = service.extractBillFromImage("image-bytes".getBytes());
+
+            assertThat(attempts.get()).isEqualTo(2);
+            assertThat(bill.merchant()).isEqualTo("麦当劳");
+            assertThat(bill.needsReview()).isFalse();
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void returnsReviewBillWhenRetriesAreExhausted() throws Exception {
+        AtomicInteger attempts = new AtomicInteger();
+        HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
+        server.createContext("/v1/chat/completions", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            attempts.incrementAndGet();
+            byte[] response = "unavailable".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(429, response.length);
+            exchange.getResponseBody().write(response);
+            exchange.close();
+        });
+        server.start();
+        try {
+            URI endpoint = URI.create("http://localhost:" + server.getAddress().getPort() + "/v1/chat/completions");
+            CloudVisionServiceImpl service = new CloudVisionServiceImpl(endpoint, "test-key", "test-model", 2500, 1, 1L);
+
+            Bill bill = service.extractBillFromImage("image-bytes".getBytes());
+
+            assertThat(attempts.get()).isEqualTo(2);
+            assertThat(bill.needsReview()).isTrue();
+            assertThat(bill.rawText()).contains("云端视觉 API 调用失败");
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void doesNotRetryNonRetryableClientErrors() throws Exception {
+        AtomicInteger attempts = new AtomicInteger();
+        HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
+        server.createContext("/v1/chat/completions", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            attempts.incrementAndGet();
+            byte[] response = "bad request".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(400, response.length);
+            exchange.getResponseBody().write(response);
+            exchange.close();
+        });
+        server.start();
+        try {
+            URI endpoint = URI.create("http://localhost:" + server.getAddress().getPort() + "/v1/chat/completions");
+            CloudVisionServiceImpl service = new CloudVisionServiceImpl(endpoint, "test-key", "test-model", 2500, 2, 1L);
+
+            Bill bill = service.extractBillFromImage("image-bytes".getBytes());
+
+            // One call plus the existing strict-prompt retry; no transport/backoff retries on 4xx.
+            assertThat(attempts.get()).isEqualTo(2);
+            assertThat(bill.needsReview()).isTrue();
+            assertThat(bill.rawText()).contains("400");
+        } finally {
+            server.stop(0);
+        }
+    }
 }

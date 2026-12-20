@@ -46,8 +46,13 @@ jobs:
         working-directory: frontend
         run: npm run build
 
-      - name: Run tests
-        run: mvn test
+      - name: Verify backend (tests, JaCoCo check, package)
+        run: mvn -B verify
 
-      - name: Build package
-        run: mvn -DskipTests package
+      - name: Upload JaCoCo coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: target/site/jacoco
+          retention-days: 14

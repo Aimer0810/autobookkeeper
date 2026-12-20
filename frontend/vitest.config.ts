@@ -21,6 +21,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     pool: 'forks',
+    fileParallelism: false,
     globals: true,
     include: ['tests/**/*.spec.ts']
   }

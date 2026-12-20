@@ -1,8 +1,7 @@
 package com.autobookkeeper.ai;
 
 import com.autobookkeeper.config.AutoBookkeeperProperties;
-import com.autobookkeeper.domain.Transaction;
-import com.autobookkeeper.domain.TransactionType;
+import com.autobookkeeper.service.MonthlyStats;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -18,9 +17,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 public class AIAnalysisService {
@@ -36,61 +32,44 @@ public class AIAnalysisService {
         this.environment = environment;
     }
 
-    public String analyze(String month, List<Transaction> transactions) {
-        if (transactions.isEmpty()) {
+    public String analyze(String month, MonthlyStats stats) {
+        if (stats.empty()) {
             return "本月暂无交易记录，无法生成分析。";
         }
 
         String apiKey = resolveApiKey();
         if (apiKey == null || apiKey.isBlank() || "{{API_KEY}}".equals(apiKey)) {
-            return generateLocalAnalysis(month, transactions);
+            return generateLocalAnalysis(month, stats);
         }
 
         try {
-            String prompt = buildPrompt(month, transactions);
+            String prompt = buildPrompt(month, stats);
             String response = callAI(apiKey, prompt);
-            return response != null ? response : generateLocalAnalysis(month, transactions);
+            return response != null ? response : generateLocalAnalysis(month, stats);
         } catch (Exception e) {
             logger.warn("AI analysis failed, falling back to local analysis", e);
-            return generateLocalAnalysis(month, transactions);
+            return generateLocalAnalysis(month, stats);
         }
     }
 
-    private String buildPrompt(String month, List<Transaction> transactions) {
-        BigDecimal totalIncome = transactions.stream()
-                .filter(t -> t.getType() == TransactionType.INCOME)
-                .map(Transaction::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totalExpense = transactions.stream()
-                .filter(t -> t.getType() == TransactionType.EXPENSE)
-                .map(Transaction::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        Map<String, BigDecimal> expenseByCategory = transactions.stream()
-                .filter(t -> t.getType() == TransactionType.EXPENSE)
-                .collect(Collectors.groupingBy(Transaction::getCategory,
-                        Collectors.reducing(BigDecimal.ZERO, Transaction::getAmount, BigDecimal::add)));
-
-        Map<String, Long> expenseByMerchant = transactions.stream()
-                .filter(t -> t.getType() == TransactionType.EXPENSE)
-                .collect(Collectors.groupingBy(Transaction::getMerchant, Collectors.counting()));
-
+    private String buildPrompt(String month, MonthlyStats stats) {
         StringBuilder sb = new StringBuilder();
         sb.append("你是一个个人财务分析师。请根据以下").append(month).append("的记账数据，给出简洁的中文分析报告。\n\n");
         sb.append("## 数据概览\n");
-        sb.append("- 总收入：¥").append(totalIncome).append("\n");
-        sb.append("- 总支出：¥").append(totalExpense).append("\n");
-        sb.append("- 结余：¥").append(totalIncome.subtract(totalExpense)).append("\n");
-        sb.append("- 交易笔数：").append(transactions.size()).append("\n\n");
+        sb.append("- 总收入：¥").append(stats.totalIncome()).append("\n");
+        sb.append("- 总支出：¥").append(stats.totalExpense()).append("\n");
+        sb.append("- 结余：¥").append(stats.balance()).append("\n");
+        sb.append("- 交易笔数：").append(stats.transactionCount()).append("\n\n");
 
         sb.append("## 支出分类\n");
-        expenseByCategory.entrySet().stream()
-                .sorted((a, b) -> b.getValue().compareTo(a.getValue()))
-                .forEach(e -> sb.append("- ").append(e.getKey()).append("：¥").append(e.getValue()).append("\n"));
+        stats.expenseByCategory().stream()
+                .limit(10)
+                .forEach(c -> sb.append("- ").append(c.category()).append("：¥").append(c.amount()).append("\n"));
 
         sb.append("\n## 高频商户 TOP5\n");
-        expenseByMerchant.entrySet().stream()
-                .sorted((a, b) -> Long.compare(b.getValue(), a.getValue()))
-                .limit(5)
-                .forEach(e -> sb.append("- ").append(e.getKey()).append("：").append(e.getValue()).append("笔\n"));
+        stats.topMerchants().stream()
+                .map(merchant -> merchant.merchant() + "：" + merchant.count() + "笔")
+                .forEach(line -> sb.append("- ").append(line).append("\n"));
 
         sb.append("\n请从以下几个方面分析：\n");
         sb.append("1. 📊 消费结构（各分类占比是否合理）\n");
@@ -137,20 +116,11 @@ public class AIAnalysisService {
         return null;
     }
 
-    private String generateLocalAnalysis(String month, List<Transaction> transactions) {
-        BigDecimal totalIncome = transactions.stream()
-                .filter(t -> t.getType() == TransactionType.INCOME)
-                .map(Transaction::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totalExpense = transactions.stream()
-                .filter(t -> t.getType() == TransactionType.EXPENSE)
-                .map(Transaction::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal balance = totalIncome.subtract(totalExpense);
-        int count = transactions.size();
-
-        Map<String, BigDecimal> expenseByCategory = transactions.stream()
-                .filter(t -> t.getType() == TransactionType.EXPENSE)
-                .collect(Collectors.groupingBy(Transaction::getCategory,
-                        Collectors.reducing(BigDecimal.ZERO, Transaction::getAmount, BigDecimal::add)));
+    private String generateLocalAnalysis(String month, MonthlyStats stats) {
+        BigDecimal totalIncome = stats.totalIncome();
+        BigDecimal totalExpense = stats.totalExpense();
+        BigDecimal balance = stats.balance();
+        int count = stats.transactionCount();
 
         StringBuilder analysis = new StringBuilder();
         analysis.append("📊 **").append(month).append(" 财务分析报告**\n\n");
@@ -171,13 +141,12 @@ public class AIAnalysisService {
 
         // 消费结构
         analysis.append("📊 **消费结构**\n");
-        expenseByCategory.entrySet().stream()
-                .sorted((a, b) -> b.getValue().compareTo(a.getValue()))
+        stats.expenseByCategory().stream()
                 .limit(5)
-                .forEach(e -> {
+                .forEach(entry -> {
                     double pct = totalExpense.compareTo(BigDecimal.ZERO) > 0
-                            ? e.getValue().doubleValue() / totalExpense.doubleValue() * 100 : 0;
-                    analysis.append("- ").append(e.getKey()).append("：¥").append(e.getValue())
+                            ? entry.amount().doubleValue() / totalExpense.doubleValue() * 100 : 0;
+                    analysis.append("- ").append(entry.category()).append("：¥").append(entry.amount())
                             .append("（").append(String.format("%.1f", pct)).append("%）\n");
                 });
         analysis.append("\n");
@@ -185,10 +154,15 @@ public class AIAnalysisService {
         // 消费建议
         analysis.append("💡 **消费建议**\n");
         if (count > 50) analysis.append("- 本月交易 ").append(count).append(" 笔，消费频次较高，建议合并小额消费。\n");
-        BigDecimal topCategory = expenseByCategory.values().stream().max(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
+        BigDecimal topCategory = stats.expenseByCategory().stream()
+                .map(MonthlyStats.Category::amount)
+                .max(BigDecimal::compareTo)
+                .orElse(BigDecimal.ZERO);
         if (totalExpense.compareTo(BigDecimal.ZERO) > 0 && topCategory.doubleValue() / totalExpense.doubleValue() > 0.5) {
-            String topName = expenseByCategory.entrySet().stream()
-                    .max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse("");
+            String topName = stats.expenseByCategory().stream()
+                    .max((a, b) -> a.amount().compareTo(b.amount()))
+                    .map(MonthlyStats.Category::category)
+                    .orElse("");
             analysis.append("- ").append(topName).append("占比超过 50%，建议关注该类消费是否必要。\n");
         }
         analysis.append("- 建议设置月度预算，合理规划每类支出。\n");

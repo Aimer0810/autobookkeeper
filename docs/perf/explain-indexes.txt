@@ -1,0 +1,137 @@
+# Index verification — EXPLAIN output (local H2 2.2.224, MODE=PostgreSQL, 217 rows)
+#
+# Verified 2026-12-20 after Flyway V1/V2:
+#   idx_transactions_owner_date        ON transactions (owner_key, transaction_date)
+#   uk_transactions_owner_image_hash   ON transactions (owner_key, image_hash)
+# On PostgreSQL the same predicates are served by index / bitmap index scans.
+
+## 1) Monthly list (owner + date range, newest first)
+PLAN
+SELECT
+    "public"."transactions"."id",
+    "public"."transactions"."amount",
+    "public"."transactions"."category",
+    "public"."transactions"."confidence",
+    "public"."transactions"."created_at",
+    "public"."transactions"."merchant",
+    "public"."transactions"."raw_text",
+    "public"."transactions"."source",
+    "public"."transactions"."status",
+    "public"."transactions"."structured_json",
+    "public"."transactions"."transaction_date",
+    "public"."transactions"."owner_key",
+    "public"."transactions"."type",
+    "public"."transactions"."image_hash"
+FROM "public"."transactions"
+    /* public.idx_transactions_owner_date: transaction_date < DATE '2026-06-01'
+        AND owner_key = 'default'
+        AND transaction_date >= DATE '2026-05-01'
+     */
+WHERE ("transaction_date" < DATE '2026-06-01')
+    AND ("owner_key" = 'default')
+    AND ("transaction_date" >= DATE '2026-05-01')
+ORDER BY 11 DESC, 5 DESC
+FETCH FIRST 20 ROWS ONLY
+(1 row, 21 ms)
+
+## 2) Monthly summary aggregation (derived table + GROUP BY)
+PLAN
+SELECT
+    "x"."yr",
+    "x"."mo",
+    "x"."tx_type",
+    SUM("x"."amount")
+FROM (
+    SELECT
+        CAST(EXTRACT(YEAR FROM "t"."transaction_date") AS INTEGER) AS "yr",
+        CAST(EXTRACT(MONTH FROM "t"."transaction_date") AS INTEGER) AS "mo",
+        "t"."type" AS "tx_type",
+        "t"."amount" AS "amount"
+    FROM "public"."transactions" "t"
+    WHERE ("t"."transaction_date" < DATE '2026-06-01')
+        AND ("t"."owner_key" = 'default')
+        AND ("t"."transaction_date" >= DATE '2026-05-01')
+) "x"
+    /* SELECT
+        CAST(EXTRACT(YEAR FROM t.transaction_date) AS INTEGER) AS yr,
+        CAST(EXTRACT(MONTH FROM t.transaction_date) AS INTEGER) AS mo,
+        t.type AS tx_type,
+        t.amount AS amount
+    FROM public.transactions t
+        /* public.idx_transactions_owner_date: owner_key = 'default'
+            AND transaction_date >= DATE '2026-05-01'
+            AND transaction_date < DATE '2026-06-01'
+         */
+    WHERE (t.owner_key = 'default')
+        AND (t.transaction_date >= DATE '2026-05-01')
+        AND (t.transaction_date < DATE '2026-06-01')
+     */
+GROUP BY "x"."yr", "x"."mo", "x"."tx_type"
+(1 row, 21 ms)
+
+## 3) Idempotency lookup (owner + screenshot SHA-256)
+PLAN
+SELECT
+    "public"."transactions"."id",
+    "public"."transactions"."amount",
+    "public"."transactions"."category",
+    "public"."transactions"."confidence",
+    "public"."transactions"."created_at",
+    "public"."transactions"."merchant",
+    "public"."transactions"."raw_text",
+    "public"."transactions"."source",
+    "public"."transactions"."status",
+    "public"."transactions"."structured_json",
+    "public"."transactions"."transaction_date",
+    "public"."transactions"."owner_key",
+    "public"."transactions"."type",
+    "public"."transactions"."image_hash"
+FROM "public"."transactions"
+    /* public.uk_transactions_owner_image_hash: owner_key = 'default'
+        AND image_hash = '0000000000000000000000000000000000000000000000000000000000000000'
+     */
+WHERE ("owner_key" = 'default')
+    AND ("image_hash" = '0000000000000000000000000000000000000000000000000000000000000000')
+(1 row, 20 ms)
+
+## 4) Yearly report aggregation (derived table + GROUP BY yr, mo, type, category)
+PLAN
+SELECT
+    "x"."yr",
+    "x"."mo",
+    "x"."tx_type",
+    "x"."category",
+    SUM("x"."amount"),
+    COUNT(*)
+FROM (
+    SELECT
+        CAST(EXTRACT(YEAR FROM "t"."transaction_date") AS INTEGER) AS "yr",
+        CAST(EXTRACT(MONTH FROM "t"."transaction_date") AS INTEGER) AS "mo",
+        "t"."type" AS "tx_type",
+        "t"."category" AS "category",
+        "t"."amount" AS "amount"
+    FROM "public"."transactions" "t"
+    WHERE ("t"."transaction_date" < DATE '2027-01-01')
+        AND ("t"."owner_key" = 'default')
+        AND ("t"."transaction_date" >= DATE '2026-01-01')
+) "x"
+    /* SELECT
+        CAST(EXTRACT(YEAR FROM t.transaction_date) AS INTEGER) AS yr,
+        CAST(EXTRACT(MONTH FROM t.transaction_date) AS INTEGER) AS mo,
+        t.type AS tx_type,
+        t.category AS category,
+        t.amount AS amount
+    FROM public.transactions t
+        /* public.idx_transactions_owner_date: owner_key = 'default'
+            AND transaction_date >= DATE '2026-01-01'
+            AND transaction_date < DATE '2027-01-01'
+         */
+    WHERE (t.owner_key = 'default')
+        AND (t.transaction_date >= DATE '2026-01-01')
+        AND (t.transaction_date < DATE '2027-01-01')
+     */
+GROUP BY "x"."yr", "x"."mo", "x"."tx_type", "x"."category"
+(1 row, 22 ms)
+
+# Result: all four plans reference idx_transactions_owner_date or
+# uk_transactions_owner_image_hash; no full table scan on transactions.

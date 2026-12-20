@@ -14,11 +14,29 @@ spring:
     driver-class-name: org.h2.Driver
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     open-in-view: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    locations: classpath:db/migration
 
 server:
   port: ${PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
 
 logging:
   level:
@@ -36,6 +54,8 @@ autobookkeeper:
     provider: ${AUTOBOOKKEEPER_AI_PROVIDER:cloud}
     api-key: ${VISION_API_KEY:}
     timeout-ms: ${AUTOBOOKKEEPER_AI_TIMEOUT_MS:30000}
+    max-retries: ${AUTOBOOKKEEPER_AI_MAX_RETRIES:2}
+    retry-base-delay-ms: ${AUTOBOOKKEEPER_AI_RETRY_DELAY_MS:400}
     endpoint: ${VISION_API_ENDPOINT:https://api.siliconflow.cn/v1/chat/completions}
     model: ${VISION_MODEL:Qwen/Qwen3-VL-30B-A3B-Instruct}
   security:
@@ -64,7 +84,7 @@ spring:
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
