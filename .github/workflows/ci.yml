@@ -27,6 +27,25 @@ jobs:
           echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
           "$JAVA_HOME_17_X64/bin/java" -version
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Frontend lint, format, typecheck, tests
+        working-directory: frontend
+        run: npm run lint && npm run format:check && npm run typecheck && npm run test
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
       - name: Run tests
         run: mvn test
 

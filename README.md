@@ -2,23 +2,56 @@
 
 AutoBookkeeper 是一个面向 iPhone 日常使用的智能截图记账助手。iPhone 通过快捷指令分享支付截图，Java Spring Boot 后端完成 AI/OCR 识别、自动分类、入库和 Web 查询。
 
+## 技术栈
+
+- 后端：Java 17、Spring Boot 3.3.5、Spring Data JPA、PostgreSQL（生产）/ H2（本地）
+- 前端：Vue 3 + TypeScript + Vite + Vue Router + Pinia，Chart.js 与 lucide 图标本地打包，PWA（可添加到主屏幕、离线提示）
+- 鉴权：Web 端 HttpOnly 会话 Cookie + 设备端 `X-API-Token`（iPhone 快捷指令），登录与识别接口限流
+- 识别：OpenAI 兼容多模态接口（默认硅基流动 `Qwen/Qwen3-VL-30B-A3B-Instruct`，可切换任意兼容服务商），失败自动降级到 OCR / 待复核
+- 部署：前端构建产物打进 Spring Boot jar，由同一进程静态托管（SPA 路由刷新回退到 `index.html`）
+
 ## 推荐架构
 
-- Java 后端部署到 Render、Railway、Fly.io 或云服务器。
+- Java 后端部署到 Render、Railway、Fly.io、Altare 或自有云服务器，前端产物随 jar 一起托管。
 - iPhone 快捷指令通过 HTTPS 调用 `/api/process`。
 - 本地开发使用 H2，云端生产建议使用 PostgreSQL。
-- Vercel 仅作为后续可选前端托管，不作为 Java 主后端。
 
 ## 快速启动
 
+先构建前端（需要 Node 20+，产物输出到 `frontend/dist`，Maven 打包时会复制进 jar 的 `static/`）：
+
 ```powershell
-mvn spring-boot:run -Dspring-boot.run.profiles=local
+cd frontend
+npm ci
+npm run build
+cd ..
+```
+
+再打包并启动后端（首次运行前请准备好密钥，见下方「本地 iPhone 联调启动」）：
+
+```powershell
+mvn clean package "-DskipTests"
+java -jar target/autobookkeeper-0.1.0.jar --spring.profiles.active=local
 ```
 
 打开：
 
 ```text
 http://localhost:8080
+```
+
+前端开发模式（热更新，`/api` 代理到 `localhost:8080`）：
+
+```powershell
+cd frontend
+npm run dev
+```
+
+前端质量检查：
+
+```powershell
+cd frontend
+npm run lint && npm run format:check && npm run typecheck && npm run test && npm run build
 ```
 
 健康检查：
@@ -122,17 +155,18 @@ VISION_MODEL=Qwen/Qwen3-VL-30B-A3B-Instruct
 
 ## Docker 部署
 
-项目包含 `Dockerfile`，可用于 Render、Railway、Fly.io 或普通 VPS：
+项目包含 `Dockerfile`（Node 构建前端 → Maven 打包 → JRE 运行），可用于 Render、Railway、Fly.io 或普通 VPS：
 
 ```powershell
 docker build -t autobookkeeper .
 docker run -p 8080:8080 --env-file .env autobookkeeper
 ```
 
-如果你的本地 Docker 网络无法稳定访问 Maven Central，可以先在宿主机打包，再用 `Dockerfile.runtime` 验证运行镜像：
+如果你的本地 Docker 网络无法稳定访问 Maven Central，可以先在宿主机打包（注意先 `cd frontend && npm ci && npm run build` 生成前端产物），再用 `Dockerfile.runtime` 验证运行镜像：
 
 ```powershell
-mvn package
+cd frontend; npm ci; npm run build; cd ..
+mvn clean package "-DskipTests"
 docker build -f Dockerfile.runtime -t autobookkeeper:runtime-local .
 docker run -p 18080:8080 -e SPRING_PROFILES_ACTIVE=local autobookkeeper:runtime-local
 Invoke-RestMethod http://localhost:18080/api/health

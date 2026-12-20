@@ -16,3 +16,8 @@ Thumbs.db
 
 # local secrets
 config/application-local.yml
+
+# frontend
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
