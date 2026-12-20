@@ -46,8 +46,31 @@ jobs:
         working-directory: frontend
         run: npm run build
 
+      - name: Cache Maven repository
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
       - name: Verify backend (tests, JaCoCo check, package)
-        run: mvn -B verify
+        shell: bash
+        run: |
+          # Maven Central occasionally answers 429 on shared runners; retry only
+          # when the failure came from repository resolution, not from tests.
+          for attempt in 1 2 3; do
+            set +e
+            mvn -B verify > mvn-verify.log 2>&1
+            code=$?
+            set -e
+            cat mvn-verify.log
+            if [ "$code" -eq 0 ]; then exit 0; fi
+            if ! grep -qE "429|Could not transfer|Non-resolvable|Could not resolve" mvn-verify.log; then exit "$code"; fi
+            echo "::warning::Transient Maven repository failure, retrying (attempt $attempt)"
+            sleep 20
+          done
+          exit 1
 
       - name: Upload JaCoCo coverage report
         if: always()
