@@ -1,6 +1,30 @@
 # AutoBookkeeper
 
-AutoBookkeeper 是一个面向 iPhone 日常使用的智能截图记账助手。iPhone 通过快捷指令分享支付截图，Java Spring Boot 后端完成 AI/OCR 识别、自动分类、入库和 Web 查询。
+> 截图即记账：iPhone 支付后轻点背面，视觉大模型自动读出金额、商户、日期并分类入库，Web 端看板、月报、年报一站式复盘。
+
+- 在线演示：https://tiantian-bookkeeper.go.altare.global （登录页点「体验演示账号」即可查看预置的 12 个月模拟账目，只读）
+- 仓库：https://github.com/Aimer0810/autobookkeeper
+- API 文档：部署后访问 `/swagger-ui/index.html`（需登录或设备 Token）
+
+## 一句话架构
+
+```
+iPhone 快捷指令 ──POST /api/process (X-API-Token)──▶ Spring Boot 3 (Java 17)
+   ▲                                                      │
+   │ 轻点背面自动截屏 → Base64                             ├─ 多模态模型识别（硅基流动 Qwen3-VL）
+   │                                                      │   失败降级 OCR / 待复核
+   └────────── Web 看板（Vue 3 + TS，HttpOnly 会话）◀──────┴─ PostgreSQL / H2 + Flyway 迁移 + 复合索引
+```
+
+## 功能一览
+
+| 能力 | 说明 |
+|---|---|
+| 截图自动记账 | iPhone 快捷指令上传支付截图，视觉模型抽取金额 / 商户 / 日期 / 分类并入库；重复截图幂等去重 |
+| 账单批量导入 | 支付宝 / 微信 CSV、XLSX 智能导入（自动识别编码与列），按（日期 + 金额 + 商户）去重 |
+| 报表与复盘 | 月度汇总、趋势、年度报告、分类图表、AI 月度消费分析 |
+| 多用户隔离 | 邀请码注册，账目按 owner_key 隔离，互不可见 |
+| 演示账号 | 只读演示账号 + 12 个月模拟账目，登录页一键进入 |
 
 ## 技术栈
 
@@ -12,6 +36,7 @@ AutoBookkeeper 是一个面向 iPhone 日常使用的智能截图记账助手。
 - 数据层：Flyway 版本化迁移（`src/main/resources/db/migration`），Hibernate `ddl-auto: validate`，`transactions(owner_key, transaction_date)` 复合索引
 - 可观测：Spring Boot Actuator（`/actuator/health` 公开，`/actuator/metrics`、`/actuator/info` 需鉴权），`/api/health` 返回真实 git commit 与构建时间
 - 文档与质量：springdoc OpenAPI（`/v3/api-docs`、`/swagger-ui/index.html`，需登录或设备 Token 访问），JaCoCo 行覆盖率门禁 ≥ 60%
+- 演示：`AUTOBOOKKEEPER_DEMO_ENABLED=true` 时启动自动创建只读 `demo` 账号与 12 个月模拟账目
 
 ## 推荐架构
 
@@ -135,6 +160,7 @@ VISION_API_KEY={{API_KEY}}
 VISION_API_ENDPOINT=https://api.siliconflow.cn/v1/chat/completions
 VISION_MODEL=Qwen/Qwen3-VL-30B-A3B-Instruct
 AUTOBOOKKEEPER_AI_TIMEOUT_MS=30000
+AUTOBOOKKEEPER_DEMO_ENABLED=false
 SPRING_PROFILES_ACTIVE=cloud
 DATABASE_URL=jdbc:postgresql://host:5432/autobookkeeper
 DATABASE_USERNAME=postgres
@@ -142,6 +168,14 @@ DATABASE_PASSWORD=your-password
 ```
 
 可以复制 `.env.example` 作为部署平台的环境变量清单。不要把真实 `.env` 文件提交到 Git。
+
+### 演示账号
+
+设置 `AUTOBOOKKEEPER_DEMO_ENABLED=true` 后，应用启动时会自动创建只读 `demo` 账号，并生成覆盖近 12 个月的模拟账目（约 330 条，含房租、工资、餐饮、交通、购物、生活缴费等分类，随机但可复现）。登录页会出现「体验演示账号」入口：
+
+- `POST /api/auth/demo`：签发一个普通 Web 会话，无需密码
+- `GET /api/auth/demo-status`：返回 `{"enabled": true/false}`，前端据此显示/隐藏入口
+- 演示账号**严格只读**：任何非 GET/HEAD 的 API 调用都会返回 403；前端也会隐藏编辑、删除、导入、迁移、改密等控件，仅保留浏览与图表
 
 ### 鉴权与限流
 
