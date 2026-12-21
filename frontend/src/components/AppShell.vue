@@ -63,7 +63,7 @@ async function onLogout() {
           </div>
           <div style="min-width: 0">
             <div class="sb-user-name">{{ username }}</div>
-            <div class="sb-status"><i></i>在线</div>
+            <div class="sb-status"><i></i>{{ auth.isDemo ? '演示 · 只读' : '在线' }}</div>
           </div>
         </div>
         <button type="button" class="sb-logout" @click="onLogout">
@@ -81,6 +81,7 @@ async function onLogout() {
           <span class="crumb">{{ crumb }}</span>
         </div>
         <div class="topbar-user">
+          <span v-if="auth.isDemo" class="badge badge--review">演示账号 · 只读</span>
           <span class="name">{{ username }}</span>
           <div class="avatar">
             <img v-if="auth.profile?.avatarData" :src="auth.profile.avatarData" alt="" />

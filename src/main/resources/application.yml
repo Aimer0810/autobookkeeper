@@ -71,6 +71,9 @@ autobookkeeper:
   privacy:
     persist-original-image: false
     redact-logs: true
+  demo:
+    # Read-only demo account with synthetic ledger, seeded on startup.
+    enabled: ${AUTOBOOKKEEPER_DEMO_ENABLED:false}
 
 ---
 spring:

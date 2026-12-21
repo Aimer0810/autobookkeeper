@@ -8,6 +8,7 @@ import com.autobookkeeper.api.dto.LegacyMigrationResponse;
 import com.autobookkeeper.api.dto.ProfileResponse;
 import com.autobookkeeper.api.dto.RegisterRequest;
 import com.autobookkeeper.config.SecurityProperties;
+import com.autobookkeeper.demo.DemoAccountService;
 import com.autobookkeeper.security.AuthenticatedUser;
 import com.autobookkeeper.security.SessionCookies;
 import com.autobookkeeper.user.AppUser;
@@ -31,11 +32,35 @@ public class AuthController {
     private final AuthService authService;
     private final SessionService sessionService;
     private final SecurityProperties securityProperties;
+    private final DemoAccountService demoAccountService;
 
-    public AuthController(AuthService authService, SessionService sessionService, SecurityProperties securityProperties) {
+    public AuthController(AuthService authService,
+                          SessionService sessionService,
+                          SecurityProperties securityProperties,
+                          DemoAccountService demoAccountService) {
         this.authService = authService;
         this.sessionService = sessionService;
         this.securityProperties = securityProperties;
+        this.demoAccountService = demoAccountService;
+    }
+
+    /**
+     * Read-only demo login: issues a normal web session for the seeded demo
+     * account. Writes from this account are rejected by ApiTokenFilter.
+     */
+    @PostMapping("/demo")
+    public AuthResponse demoLogin(HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
+        if (!demoAccountService.enabled()) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Demo account is not enabled");
+        }
+        AppUser demo = demoAccountService.getDemoUser();
+        startSession(demo, httpRequest, httpResponse);
+        return new AuthResponse(demo.getUsername(), "");
+    }
+
+    @GetMapping("/demo-status")
+    public Map<String, Boolean> demoStatus() {
+        return Map.of("enabled", demoAccountService.enabled());
     }
 
     @PostMapping("/register")
@@ -87,7 +112,7 @@ public class AuthController {
     @GetMapping("/profile")
     public ProfileResponse profile(HttpServletRequest httpRequest) {
         AppUser user = authService.getProfile(requireAccount(httpRequest).userId());
-        return new ProfileResponse(user.getUsername(), user.getOwnerKey(), user.getApiToken(), user.getAvatarData(), user.getCreatedAt());
+        return new ProfileResponse(user.getUsername(), user.getOwnerKey(), user.getApiToken(), user.getAvatarData(), user.getCreatedAt(), demoAccountService.isDemoOwner(user.getOwnerKey()));
     }
 
     @PostMapping("/avatar")

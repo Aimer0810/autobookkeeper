@@ -222,4 +222,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     Optional<Transaction> findByOwnerKeyAndImageHash(String ownerKey, String imageHash);
 
     boolean existsByOwnerKeyAndTransactionDateAndAmountAndMerchant(String ownerKey, LocalDate transactionDate, BigDecimal amount, String merchant);
+
+    boolean existsByOwnerKey(String ownerKey);
+
+    List<Transaction> findByOwnerKey(String ownerKey);
 }

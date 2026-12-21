@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
+import type { DemoStatus } from '@/api/types'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -15,6 +16,33 @@ const inviteCode = ref('')
 const submitting = ref(false)
 const notice = ref(typeof route.query.notice === 'string' ? route.query.notice : '')
 const noticeIsError = ref(false)
+const demoEnabled = ref(false)
+const demoLoading = ref(false)
+
+onMounted(async () => {
+  try {
+    const status = await fetch('/api/auth/demo-status').then((r) => (r.ok ? (r.json() as Promise<DemoStatus>) : null))
+    demoEnabled.value = Boolean(status?.enabled)
+  } catch {
+    demoEnabled.value = false
+  }
+})
+
+async function enterDemo() {
+  if (demoLoading.value) return
+  notice.value = ''
+  noticeIsError.value = false
+  demoLoading.value = true
+  try {
+    await auth.demoLogin()
+    await router.replace('/')
+  } catch (error) {
+    noticeIsError.value = true
+    notice.value = error instanceof ApiError && error.status === 404 ? '演示账号未启用' : '演示账号暂时不可用'
+  } finally {
+    demoLoading.value = false
+  }
+}
 
 const title = computed(() => (mode.value === 'login' ? '登录' : '注册账号'))
 const sub = computed(() => (mode.value === 'login' ? '使用账号继续' : '填写信息，创建你的账本'))
@@ -119,6 +147,13 @@ async function submit() {
             还没有账号？<button type="button" class="link" @click="switchMode('register')">注册</button>
           </p>
         </form>
+        <div v-if="demoEnabled && mode === 'login'" class="auth-demo">
+          <span class="auth-demo-sep">或</span>
+          <button type="button" class="btn btn--ghost btn--full" :disabled="demoLoading" @click="enterDemo">
+            {{ demoLoading ? '进入中…' : '体验演示账号（只读）' }}
+          </button>
+          <p class="auth-demo-hint">预置 12 个月模拟账目，可直接查看看板与报表，不会改动任何数据</p>
+        </div>
         <form v-else class="form-stack" @submit.prevent="submit">
           <div class="field">
             <label for="regUser">用户名</label>

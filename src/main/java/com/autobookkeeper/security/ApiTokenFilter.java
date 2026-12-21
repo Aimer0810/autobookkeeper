@@ -1,6 +1,7 @@
 package com.autobookkeeper.security;
 
 import com.autobookkeeper.config.SecurityProperties;
+import com.autobookkeeper.demo.DemoAccountService;
 import com.autobookkeeper.user.AppUser;
 import com.autobookkeeper.user.AppUserRepository;
 import com.autobookkeeper.user.SessionService;
@@ -74,6 +75,9 @@ public class ApiTokenFilter extends OncePerRequestFilter {
                 unauthorized(response);
                 return;
             }
+            if (rejectDemoWrite(request, response, authenticatedUser)) {
+                return;
+            }
             request.setAttribute(AUTHENTICATED_USER_ATTRIBUTE, authenticatedUser);
             filterChain.doFilter(request, response);
             return;
@@ -86,7 +90,11 @@ public class ApiTokenFilter extends OncePerRequestFilter {
             if (resolved.isPresent()) {
                 Optional<AppUser> user = appUserRepository.findById(resolved.get().session().getUserId());
                 if (user.isPresent()) {
-                    request.setAttribute(AUTHENTICATED_USER_ATTRIBUTE, new AuthenticatedUser(user.get().getOwnerKey(), user.get().getId()));
+                    AuthenticatedUser authenticated = new AuthenticatedUser(user.get().getOwnerKey(), user.get().getId());
+                    if (rejectDemoWrite(request, response, authenticated)) {
+                        return;
+                    }
+                    request.setAttribute(AUTHENTICATED_USER_ATTRIBUTE, authenticated);
                     filterChain.doFilter(request, response);
                     if (resolved.get().renewed()) {
                         SessionCookies.write(request, response, cookieName, rawSessionToken, sessionService.ttlSeconds());
@@ -97,6 +105,24 @@ public class ApiTokenFilter extends OncePerRequestFilter {
         }
 
         unauthorized(response);
+    }
+
+    /**
+     * The demo account is strictly read-only: any state-changing API call
+     * authenticated as the demo owner is rejected with 403.
+     */
+    private boolean rejectDemoWrite(HttpServletRequest request, HttpServletResponse response, AuthenticatedUser user) throws IOException {
+        if (!DemoAccountService.DEMO_OWNER_KEY.equals(user.ownerKey())) {
+            return false;
+        }
+        String method = request.getMethod();
+        if ("GET".equalsIgnoreCase(method) || "HEAD".equalsIgnoreCase(method) || "OPTIONS".equalsIgnoreCase(method)) {
+            return false;
+        }
+        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write("{\"error\":\"Demo account is read-only\"}");
+        return true;
     }
 
     private void unauthorized(HttpServletResponse response) throws IOException {

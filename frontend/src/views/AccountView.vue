@@ -114,7 +114,7 @@ async function changePassword() {
             <img v-if="profile.avatarData" :src="profile.avatarData" alt="" />
             <span v-else>{{ initial }}</span>
           </div>
-          <label class="profile-ava-edit" title="更换头像">
+          <label v-if="!auth.isDemo" class="profile-ava-edit" title="更换头像">
             <Camera :size="14" :stroke-width="1.75" aria-hidden="true" />
             <input type="file" accept="image/*" @change="onAvatarChange" />
           </label>
@@ -124,6 +124,7 @@ async function changePassword() {
           <div class="profile-hint">点击头像可更换，不超过 2MB</div>
         </div>
       </div>
+      <div v-if="auth.isDemo" class="notice">演示账号为只读模式：可浏览全部页面与报表，不能修改账目、资料或密码。</div>
       <div v-if="avatarNotice" class="notice" :class="avatarError ? 'notice--error' : 'notice--ok'">
         {{ avatarNotice }}
       </div>
@@ -140,7 +141,7 @@ async function changePassword() {
           <span>API Token</span>
           <div class="kv-val mono kv-trunc">{{ profile.apiToken || '-' }}</div>
         </div>
-        <div class="kv-row">
+        <div v-if="!auth.isDemo" class="kv-row">
           <span>设备凭证</span>
           <div class="kv-val">
             <button type="button" class="btn btn--ghost btn--sm" :disabled="rotating" @click="rotateToken">
@@ -155,7 +156,7 @@ async function changePassword() {
       </div>
     </section>
 
-    <section class="card card-pad pwd-card">
+    <section v-if="!auth.isDemo" class="card card-pad pwd-card">
       <div class="card-head">
         <div>
           <h2 class="card-title">修改密码</h2>

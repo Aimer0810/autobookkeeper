@@ -65,7 +65,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return;
         }
 
-        if ("/api/auth/register".equals(path)) {
+        if ("/api/auth/demo".equals(path)) {
+            if (!rateLimitService.tryAcquire("demo:ip:" + ip, securityProperties.loginPerIp(), window)) {
+                tooManyRequests(response, window);
+                return;
+            }
+        } else if ("/api/auth/register".equals(path)) {
             if (!rateLimitService.tryAcquire("register:ip:" + ip, securityProperties.registerPerIp(), window)) {
                 tooManyRequests(response, window);
                 return;

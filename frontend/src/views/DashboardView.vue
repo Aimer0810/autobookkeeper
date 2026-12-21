@@ -579,22 +579,24 @@ async function onImportFile(event: Event) {
                 {{ tx.type === '收入' ? '+' : '-' }}¥{{ tx.amount }}
               </div>
               <div class="tx-actions">
-                <select class="mini-select" :value="tx.category" @change="onQuickCat(tx, $event)">
+                <select v-if="!auth.isDemo" class="mini-select" :value="tx.category" @change="onQuickCat(tx, $event)">
                   <option v-for="c in categoriesFor(tx.type || '支出', tx.category)" :key="c" :value="c">
                     {{ c }}
                   </option>
                 </select>
-                <button type="button" class="mini-btn" @click="openEdit(tx)">编辑</button>
+                <button v-if="!auth.isDemo" type="button" class="mini-btn" @click="openEdit(tx)">编辑</button>
                 <button type="button" class="mini-btn" @click="openDetail(tx)">详情</button>
                 <button
-                  v-if="tx.status === 'NEEDS_REVIEW'"
+                  v-if="!auth.isDemo && tx.status === 'NEEDS_REVIEW'"
                   type="button"
                   class="mini-btn mini-btn--primary"
                   @click="markDone(tx)"
                 >
                   已处理
                 </button>
-                <button type="button" class="mini-btn mini-btn--danger" @click="deleteTx(tx)">删除</button>
+                <button v-if="!auth.isDemo" type="button" class="mini-btn mini-btn--danger" @click="deleteTx(tx)">
+                  删除
+                </button>
               </div>
             </div>
           </div>
@@ -629,7 +631,7 @@ async function onImportFile(event: Event) {
 
     <section class="tools">
       <div class="section-label">接入与工具</div>
-      <div class="card card-pad token-card">
+      <div v-if="!auth.isDemo" class="card card-pad token-card">
         <div class="card-head token-head">
           <div class="tool-head">
             <span class="tool-icon"><KeyRound :size="15" :stroke-width="1.75" aria-hidden="true" /></span>
@@ -663,7 +665,7 @@ async function onImportFile(event: Event) {
             <button type="button" class="btn btn--dark" @click="locateTx">定位</button>
           </div>
         </div>
-        <div class="card card-pad tool-card">
+        <div v-if="!auth.isDemo" class="card card-pad tool-card">
           <div class="tool-head">
             <span class="tool-icon"><Database :size="15" :stroke-width="1.75" aria-hidden="true" /></span>
             <div class="tool-title">旧数据迁移</div>
@@ -674,7 +676,7 @@ async function onImportFile(event: Event) {
             <button type="button" class="btn btn--dark" @click="migrateLegacy">迁移</button>
           </div>
         </div>
-        <div class="card card-pad tool-card">
+        <div v-if="!auth.isDemo" class="card card-pad tool-card">
           <div class="tool-head">
             <span class="tool-icon"><Upload :size="15" :stroke-width="1.75" aria-hidden="true" /></span>
             <div class="tool-title">导入账单</div>

@@ -8,7 +8,8 @@ export const useAuthStore = defineStore('auth', {
     booted: false
   }),
   getters: {
-    loggedIn: (state) => Boolean(state.profile)
+    loggedIn: (state) => Boolean(state.profile),
+    isDemo: (state) => Boolean(state.profile?.demo)
   },
   actions: {
     async fetchProfile() {
@@ -27,6 +28,10 @@ export const useAuthStore = defineStore('auth', {
     },
     async register(username: string, password: string, inviteCode: string) {
       await api<AuthResponse>('/api/auth/register', { method: 'POST', body: { username, password, inviteCode } })
+      await this.fetchProfile()
+    },
+    async demoLogin() {
+      await api<AuthResponse>('/api/auth/demo', { method: 'POST' })
       await this.fetchProfile()
     },
     async logout() {

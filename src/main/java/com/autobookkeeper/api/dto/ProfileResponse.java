@@ -7,6 +7,7 @@ public record ProfileResponse(
         String ownerKey,
         String apiToken,
         String avatarData,
-        Instant createdAt
+        Instant createdAt,
+        boolean demo
 ) {
 }

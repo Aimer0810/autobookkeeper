@@ -69,6 +69,11 @@ export interface Profile {
   apiToken: string
   avatarData: string | null
   createdAt: string
+  demo: boolean
+}
+
+export interface DemoStatus {
+  enabled: boolean
 }
 
 export interface ImportResult {
